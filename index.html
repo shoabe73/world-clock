@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ساعة العالم الدقيقة</title>
+<meta name="claude:search" content="Arabic world clock app. It shows the exact time in a chosen city over a sky coloured by the real sun position, with sunrise, sunset, week number, Hijri date and Unix time. People pin cities, compare time zones to find a good call time, and use a timer, stopwatch, countdown and calendar. Similar to a world clock or time zone converter.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@200..700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1030);--ink:light-dark(#08233d,#eef3ff);--soft:light-dark(#4a6076,#aab6da);--fill:light-dark(#e6f3fc,#1a2250);--line:light-dark(#c5dcec,#303a72);--sun:#ffcb2e;--err:light-dark(#b3261e,#ffb0a5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Readex Pro",Tahoma,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+.w{max-width:960px;margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+h1,h2{font-weight:600;line-height:1.2;margin:0}h1{font-size:32px}h2{font-size:21px}p{margin:0}small{font-size:13px}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:6px 14px}
+button{cursor:pointer;background:var(--fill);border-color:transparent}button.on,button.go{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}.n{direction:ltr;unicode-bidi:isolate}
+.view{padding-top:calc(24px + env(safe-area-inset-top,0px))}
+.day{background:#8ed0f6;color:#08233d}.dusk{background:#fab089;color:#3a1430}.night{background:#18225a;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<main id="v-clock">
+<style>
+#hero{position:relative;padding-top:calc(12px + env(safe-area-inset-top,0px));text-align:center;overflow:hidden}
+#hero.day{background:linear-gradient(#58aee9,#c9e9fa)}#hero.dusk{background:linear-gradient(#f59b78,#ffdca6)}#hero.night{background:linear-gradient(#0a1038,#323a86)}
+#hero button{background:#ffffff40;color:inherit}#hero.night button{background:#ffffff26}
+#place{font-size:22px;font-weight:600;margin-top:clamp(14px,4vh,40px);padding-inline:20px}
+#big{direction:ltr;font-weight:300;font-size:min(20vw,168px);line-height:1.15;display:flex;justify-content:center}
+#big b{font-weight:inherit;width:.62em}#big i{font-style:normal;width:.28em}
+#date{font-size:19px;font-weight:500}#sync{font-size:14px;margin-top:8px}
+#arc{display:block;width:100%;height:200px;margin-top:4px}#arc text{font-size:13px;fill:var(--ink)}#stars{position:absolute;inset:0;width:100%;height:70%;pointer-events:none}
+#facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin:8px 0 32px}#facts dt{font-size:14px;color:var(--soft)}#facts dd{margin:0;font-size:19px;font-weight:500}
+</style>
+<section id="hero" class="night"><svg id="stars" aria-hidden="true"></svg>
+<div class="w" style="position:relative"><div class="row sp"><button id="h12">12 ساعة</button><button id="full">ملء الشاشة</button></div>
+<button id="place" aria-label="تغيير المدينة">الكويت</button>
+<div id="big" role="timer" aria-label="الوقت الآن"></div>
+<p id="date"></p><p id="hij"></p><p id="sync">جارٍ ضبط الوقت مع الخادم</p></div>
+<svg id="arc" role="img" aria-label="مسار الشمس خلال اليوم"></svg></section>
+<div class="w"><dl id="facts"></dl></div>
+
+<style>
+#cities{list-style:none;margin:14px 0 0;padding:0}#cities li{display:flex;align-items:center;transition:background .6s}
+#cities .c{flex:1;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border-radius:0;text-align:start;padding:14px max(16px,calc((100vw - 960px)/2 + 16px));color:inherit}
+#cities strong{display:block;font-size:19px;font-weight:600}#cities .n{font-size:34px;font-weight:300;white-space:nowrap}
+#cities .x{background:#fff;color:#b3261e;margin-inline-end:16px}
+footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
+</style>
+<section><div class="w row sp"><h2>مدن العالم</h2><div class="row"><button id="edit">تعديل</button><button id="add" class="go">إضافة مدينة</button></div></div>
+<ul id="cities"></ul></section>
+<footer dir="ltr">Designed by Dr. Wael Shoabe • Built with Claude</footer>
+</main>
+
+<main id="v-cmp" class="view" hidden>
+<style>
+.cr{margin-top:20px}.cr .n{font-size:26px;font-weight:300}.hrs{direction:ltr;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));margin-top:6px;border-radius:10px;overflow:hidden}
+.hrs span{height:40px;font-size:13px;display:grid;place-items:center}.hrs .cur{background:var(--sun);color:#08233d;font-weight:700}
+#slide{width:100%;direction:ltr;accent-color:var(--ink);padding:0;border:0;background:none}#best{background:var(--fill);border-radius:12px;padding:12px 16px;margin-top:20px;font-weight:500}
+@media(max-width:700px){.hrs span{font-size:0}.hrs .cur{font-size:13px}}
+</style>
+<div class="w"><h1>مقارنة المواعيد</h1><p id="cmpH"></p>
+<div class="row" style="margin-top:16px"><label for="cd">اليوم</label><input type="date" id="cd"><button id="cnow">الآن</button></div>
+<label for="slide" id="slab" style="display:block;margin-top:14px"></label><input type="range" id="slide" min="0" max="1425" step="15">
+<p style="margin-top:14px">المدن الداخلة في المقارنة</p><div class="row" id="inc" style="margin-top:8px"></div><p id="best"></p><div id="cmp"></div>
+<p style="margin-top:18px;color:var(--soft)"><small>الخانات الفاتحة من 8 صباحًا إلى 10 مساءً بالتوقيت المحلي لكل مدينة.</small></p></div>
+</main>
+
+<main id="v-tim" class="view" hidden>
+<style>
+#v-tim section{margin-top:36px}#v-tim h1+section{margin-top:18px}
+.face{direction:ltr;text-align:center;font-size:min(19vw,120px);font-weight:300;line-height:1.3}.mid{justify-content:center;margin-top:10px}
+#bar{height:14px;border-radius:7px;background:var(--fill);overflow:hidden}#bar i{display:block;height:100%;background:var(--sun)}
+.num{width:84px;text-align:center}#laps,#evs{list-style:none;padding:0;margin:14px 0 0}#laps li,#evs li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+#evs strong{display:block}#evs .n{font-size:20px}#ering{color:var(--err);text-align:center;font-weight:600}
+</style>
+<div class="w"><h1>المؤقت والعد</h1>
+<section><h2>مؤقت</h2><div id="tf" class="face"></div><div id="bar"><i></i></div><p id="ering" role="status"></p>
+<div class="row mid" id="pre"></div>
+<div class="row mid"><label for="tm">دقائق</label><input class="num" id="tm" type="number" inputmode="numeric" min="0" max="999" value="5"><label for="ts">ثوانٍ</label><input class="num" id="ts" type="number" inputmode="numeric" min="0" max="59" value="0"></div>
+<div class="row mid"><button id="tgo" class="go">ابدأ</button><button id="trs">إعادة</button></div>
+<p style="text-align:center;margin-top:10px;color:var(--soft)"><small>التنبيه الصوتي يعمل والصفحة مفتوحة فقط.</small></p></section>
+<section><h2>ساعة إيقاف</h2><div id="sf" class="face"></div><div class="row mid"><button id="sgo" class="go">ابدأ</button><button id="slp">لفة</button><button id="srs">تصفير</button></div><ol id="laps"></ol></section>
+<section><h2>عد تنازلي لموعد</h2><form id="ef" class="row" style="margin-top:12px"><input id="en" placeholder="اسم الموعد" aria-label="اسم الموعد" maxlength="60" style="flex:1 1 180px"><input id="ed" type="datetime-local" aria-label="تاريخ ووقت الموعد" style="flex:1 1 180px"><button class="go">إضافة</button></form><p id="em" role="status" style="color:var(--err)"></p><ul id="evs"></ul></section></div>
+</main>
+
+<main id="v-cal" class="view" hidden>
+<style>
+#cal{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:14px}#cal th{font-size:13px;font-weight:500;color:var(--soft);padding:6px 0}#cal td{padding:2px;text-align:center}
+#cal button{width:100%;min-height:56px;padding:4px 0;line-height:1.25;font-size:18px;background:none}#cal small{display:block;color:var(--soft)}#cal .out{opacity:.62}
+#cal .tod{background:var(--sun);color:#08233d}#cal .tod small{color:inherit}#cal .sel{outline:2px solid var(--ink);outline-offset:-2px}#cal .wk{color:var(--soft);font-size:14px}
+#dinfo{background:var(--fill);border-radius:12px;padding:14px 16px;margin-top:16px}
+</style>
+<div class="w"><div class="row sp"><h1 id="mt"></h1><div class="row"><button id="mp">السابق</button><button id="m0">اليوم</button><button id="mn">التالي</button></div></div><p id="mh" style="color:var(--soft)"></p>
+<table id="cal"></table><div id="dinfo"></div>
+<div class="row" style="margin-top:16px"><label for="ws">بداية الأسبوع</label><select id="ws"><option value="0">الأحد</option><option value="1">الاثنين</option><option value="6">السبت</option></select><small style="color:var(--soft)">رقم الأسبوع حسب ISO 8601، والهجري بتقويم أم القرى.</small></div></div>
+</main>
+
+<style>
+#nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:3}
+#nav button{flex:1;max-width:170px;padding:6px 2px;min-height:50px;background:none}#nav button.on{background:var(--ink)}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));height:min(640px,82dvh);padding:16px}dialog[open]{display:flex;flex-direction:column;gap:10px}dialog::backdrop{background:#060a24b0}
+#res{overflow-y:auto;flex:1;list-style:none;margin:0;padding:0}#res button{width:100%;display:flex;justify-content:space-between;gap:10px;background:none;border-radius:0;border-bottom:1px solid var(--line);text-align:start;padding:10px 4px}
+#toast{position:fixed;inset:auto 16px calc(84px + env(safe-area-inset-bottom,0px));margin:auto;max-width:420px;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 16px;z-index:4}#toast button{background:none;color:inherit;text-decoration:underline}
+</style>
+<nav id="nav" aria-label="الأقسام"><button data-v="clock">الساعة</button><button data-v="cmp">المقارنة</button><button data-v="tim">المؤقت</button><button data-v="cal">التقويم</button></nav>
+<dialog id="dlg" aria-labelledby="dt"><div class="row sp"><h2 id="dt"></h2><button id="dx">إغلاق</button></div><input id="q" type="search" placeholder="ابحث بالعربي أو English" aria-label="ابحث عن مدينة"><ul id="res"></ul></dialog>
+<div id="toast" class="row sp" role="status" hidden><span></span><button>تراجع</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),DAY=864e5,L='ar-EG-u-nu-latn-ca-gregory',HJ='ar-SA-u-ca-islamic-umalqura-nu-latn';
+const C=`الكويت|الكويت|Kuwait|Asia/Kuwait|29.38|47.99
+القاهرة|مصر|Cairo|Africa/Cairo|30.04|31.24
+الإسكندرية|مصر|Alexandria|Africa/Cairo|31.2|29.92
+برلين|ألمانيا|Berlin|Europe/Berlin|52.52|13.4
+مكة المكرمة|السعودية|Mecca|Asia/Riyadh|21.42|39.83
+المدينة المنورة|السعودية|Medina|Asia/Riyadh|24.47|39.61
+الرياض|السعودية|Riyadh|Asia/Riyadh|24.71|46.68
+جدة|السعودية|Jeddah|Asia/Riyadh|21.49|39.19
+دبي|الإمارات|Dubai|Asia/Dubai|25.2|55.27
+أبوظبي|الإمارات|Abu Dhabi|Asia/Dubai|24.45|54.38
+الدوحة|قطر|Doha|Asia/Qatar|25.29|51.53
+المنامة|البحرين|Manama|Asia/Bahrain|26.23|50.59
+مسقط|عُمان|Muscat|Asia/Muscat|23.59|58.41
+صنعاء|اليمن|Sanaa|Asia/Aden|15.37|44.19
+بغداد|العراق|Baghdad|Asia/Baghdad|33.31|44.37
+عمّان|الأردن|Amman|Asia/Amman|31.95|35.93
+القدس|فلسطين|Jerusalem|Asia/Jerusalem|31.77|35.21
+غزة|فلسطين|Gaza|Asia/Gaza|31.5|34.47
+بيروت|لبنان|Beirut|Asia/Beirut|33.89|35.5
+دمشق|سوريا|Damascus|Asia/Damascus|33.51|36.29
+الخرطوم|السودان|Khartoum|Africa/Khartoum|15.5|32.56
+طرابلس|ليبيا|Tripoli|Africa/Tripoli|32.89|13.19
+تونس|تونس|Tunis|Africa/Tunis|36.81|10.18
+الجزائر|الجزائر|Algiers|Africa/Algiers|36.75|3.06
+الدار البيضاء|المغرب|Casablanca|Africa/Casablanca|33.57|-7.59
+نواكشوط|موريتانيا|Nouakchott|Africa/Nouakchott|18.07|-15.96
+مقديشو|الصومال|Mogadishu|Africa/Mogadishu|2.05|45.32
+أديس أبابا|إثيوبيا|Addis Ababa|Africa/Addis_Ababa|9.03|38.74
+نيروبي|كينيا|Nairobi|Africa/Nairobi|-1.29|36.82
+لاغوس|نيجيريا|Lagos|Africa/Lagos|6.52|3.38
+جوهانسبرغ|جنوب أفريقيا|Johannesburg|Africa/Johannesburg|-26.2|28.05
+كيب تاون|جنوب أفريقيا|Cape Town|Africa/Johannesburg|-33.92|18.42
+لندن|بريطانيا|London|Europe/London|51.51|-0.13
+دبلن|أيرلندا|Dublin|Europe/Dublin|53.35|-6.26
+باريس|فرنسا|Paris|Europe/Paris|48.86|2.35
+ميونخ|ألمانيا|Munich|Europe/Berlin|48.14|11.58
+فرانكفورت|ألمانيا|Frankfurt|Europe/Berlin|50.11|8.68
+هامبورغ|ألمانيا|Hamburg|Europe/Berlin|53.55|9.99
+فيينا|النمسا|Vienna|Europe/Vienna|48.21|16.37
+زيورخ|سويسرا|Zurich|Europe/Zurich|47.37|8.54
+جنيف|سويسرا|Geneva|Europe/Zurich|46.2|6.14
+أمستردام|هولندا|Amsterdam|Europe/Amsterdam|52.37|4.9
+بروكسل|بلجيكا|Brussels|Europe/Brussels|50.85|4.35
+روما|إيطاليا|Rome|Europe/Rome|41.9|12.5
+ميلانو|إيطاليا|Milan|Europe/Rome|45.46|9.19
+مدريد|إسبانيا|Madrid|Europe/Madrid|40.42|-3.7
+برشلونة|إسبانيا|Barcelona|Europe/Madrid|41.39|2.17
+لشبونة|البرتغال|Lisbon|Europe/Lisbon|38.72|-9.14
+أثينا|اليونان|Athens|Europe/Athens|37.98|23.73
+إسطنبول|تركيا|Istanbul|Europe/Istanbul|41.01|28.98
+أنقرة|تركيا|Ankara|Europe/Istanbul|39.93|32.86
+ستوكهولم|السويد|Stockholm|Europe/Stockholm|59.33|18.07
+أوسلو|النرويج|Oslo|Europe/Oslo|59.91|10.75
+كوبنهاغن|الدنمارك|Copenhagen|Europe/Copenhagen|55.68|12.57
+هلسنكي|فنلندا|Helsinki|Europe/Helsinki|60.17|24.94
+ريكيافيك|آيسلندا|Reykjavik|Atlantic/Reykjavik|64.15|-21.94
+وارسو|بولندا|Warsaw|Europe/Warsaw|52.23|21.01
+براغ|التشيك|Prague|Europe/Prague|50.08|14.44
+بودابست|المجر|Budapest|Europe/Budapest|47.5|19.04
+كييف|أوكرانيا|Kyiv|Europe/Kiev|50.45|30.52
+موسكو|روسيا|Moscow|Europe/Moscow|55.76|37.62
+باكو|أذربيجان|Baku|Asia/Baku|40.41|49.87
+تبليسي|جورجيا|Tbilisi|Asia/Tbilisi|41.72|44.79
+طهران|إيران|Tehran|Asia/Tehran|35.69|51.39
+كابول|أفغانستان|Kabul|Asia/Kabul|34.56|69.21
+طشقند|أوزبكستان|Tashkent|Asia/Tashkent|41.3|69.24
+كراتشي|باكستان|Karachi|Asia/Karachi|24.86|67
+نيودلهي|الهند|New Delhi|Asia/Kolkata|28.61|77.21
+مومباي|الهند|Mumbai|Asia/Kolkata|19.08|72.88
+كولومبو|سريلانكا|Colombo|Asia/Colombo|6.93|79.86
+كاتماندو|نيبال|Kathmandu|Asia/Kathmandu|27.72|85.32
+دكا|بنغلاديش|Dhaka|Asia/Dhaka|23.81|90.41
+بانكوك|تايلاند|Bangkok|Asia/Bangkok|13.76|100.5
+هانوي|فيتنام|Hanoi|Asia/Ho_Chi_Minh|21.03|105.85
+كوالالمبور|ماليزيا|Kuala Lumpur|Asia/Kuala_Lumpur|3.14|101.69
+سنغافورة|سنغافورة|Singapore|Asia/Singapore|1.35|103.82
+جاكرتا|إندونيسيا|Jakarta|Asia/Jakarta|-6.21|106.85
+بالي|إندونيسيا|Bali|Asia/Makassar|-8.65|115.22
+مانيلا|الفلبين|Manila|Asia/Manila|14.6|120.98
+بكين|الصين|Beijing|Asia/Shanghai|39.9|116.41
+شنغهاي|الصين|Shanghai|Asia/Shanghai|31.23|121.47
+هونغ كونغ|الصين|Hong Kong|Asia/Hong_Kong|22.32|114.17
+تايبيه|تايوان|Taipei|Asia/Taipei|25.03|121.57
+سيول|كوريا الجنوبية|Seoul|Asia/Seoul|37.57|126.98
+طوكيو|اليابان|Tokyo|Asia/Tokyo|35.68|139.69
+بيرث|أستراليا|Perth|Australia/Perth|-31.95|115.86
+سيدني|أستراليا|Sydney|Australia/Sydney|-33.87|151.21
+ملبورن|أستراليا|Melbourne|Australia/Melbourne|-37.81|144.96
+أوكلاند|نيوزيلندا|Auckland|Pacific/Auckland|-36.85|174.76
+هونولولو|الولايات المتحدة|Honolulu|Pacific/Honolulu|21.31|-157.86
+لوس أنجلوس|الولايات المتحدة|Los Angeles|America/Los_Angeles|34.05|-118.24
+سان فرانسيسكو|الولايات المتحدة|San Francisco|America/Los_Angeles|37.77|-122.42
+سياتل|الولايات المتحدة|Seattle|America/Los_Angeles|47.61|-122.33
+دنفر|الولايات المتحدة|Denver|America/Denver|39.74|-104.99
+شيكاغو|الولايات المتحدة|Chicago|America/Chicago|41.88|-87.63
+هيوستن|الولايات المتحدة|Houston|America/Chicago|29.76|-95.37
+نيويورك|الولايات المتحدة|New York|America/New_York|40.71|-74.01
+واشنطن|الولايات المتحدة|Washington DC|America/New_York|38.91|-77.04
+ميامي|الولايات المتحدة|Miami|America/New_York|25.76|-80.19
+تورونتو|كندا|Toronto|America/Toronto|43.65|-79.38
+مونتريال|كندا|Montreal|America/Toronto|45.5|-73.57
+فانكوفر|كندا|Vancouver|America/Vancouver|49.28|-123.12
+مكسيكو سيتي|المكسيك|Mexico City|America/Mexico_City|19.43|-99.13
+بوغوتا|كولومبيا|Bogota|America/Bogota|4.71|-74.07
+ليما|بيرو|Lima|America/Lima|-12.05|-77.04
+سانتياغو|تشيلي|Santiago|America/Santiago|-33.45|-70.67
+بوينس آيرس|الأرجنتين|Buenos Aires|America/Argentina/Buenos_Aires|-34.6|-58.38
+ساو باولو|البرازيل|Sao Paulo|America/Sao_Paulo|-23.55|-46.63`.split('\n').map(r=>{const[n,c,id,tz,la,lo]=r.split('|');return{n,c,id,tz,la:+la,lo:+lo}});
+const by=id=>C.find(c=>c.id===id)||C[0];
+let dev='';try{dev=Intl.DateTimeFormat().resolvedOptions().timeZone}catch{}
+let S={main:(C.find(c=>c.tz===dev)||C[0]).id,pins:['Kuwait','Cairo','Berlin','Mecca','London','New York','Tokyo'],h12:false,ws:0,skip:['New York','Tokyo'],view:'clock',tim:{len:3e5,left:3e5,end:0},sw:{acc:0,at:0,laps:[]},evs:[]};
+const KEY='saa-v1',save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+
+/* time */
+let off=0;const now=()=>Date.now()+off,p2=n=>String(n).padStart(2,'0'),fc={};
+const parts=(tz,t)=>{const f=fc[tz]??=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}),o={};for(const p of f.formatToParts(t))o[p.type]=+p.value;return o};
+const offs=(tz,t)=>{t=Math.floor(t/1e3)*1e3;const o=parts(tz,t);return Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute,o.second)-t};
+const toUtc=(tz,wall)=>{let t=wall-offs(tz,wall);return wall-offs(tz,t)};
+const wall=(tz,t)=>t+offs(tz,t),dayNo=(tz,t)=>Math.floor(wall(tz,t)/DAY);
+const hm=(tz,t)=>{const o=parts(tz,t);return S.h12?`${o.hour%12||12}:${p2(o.minute)} ${o.hour<12?'ص':'م'}`:p2(o.hour)+':'+p2(o.minute)};
+const fd=(ms,o,l=L)=>new Intl.DateTimeFormat(l,{timeZone:'UTC',...o}).format(ms),LONG={weekday:'long',day:'numeric',month:'long',year:'numeric'},HL={day:'numeric',month:'long',year:'numeric'};
+const week=d=>{const w=(d+3)%7,th=d-w+3,y=new Date(th*DAY).getUTCFullYear();return 1+Math.floor((th-Date.UTC(y,0,1)/DAY)/7)};
+const hours=m=>{const h=Math.floor(m/60),r=m%60,a=h===1?'ساعة':h===2?'ساعتين':h?h+(h<11?' ساعات':' ساعة'):'';return a+(r?(a?' و':'')+r+' دقيقة':'')};
+const rel=(a,b,t)=>{const d=Math.round((offs(a,t)-offs(b,t))/6e4),x=dayNo(a,t)-dayNo(b,t);return(d?(d>0?'متقدمة ':'متأخرة ')+hours(Math.abs(d)):'نفس التوقيت')+(x>0?'، غدًا':x<0?'، أمس':'')};
+
+/* sun */
+const R=Math.PI/180,alt=(t,la,lo)=>{const d=t/DAY-10957.5,g=(357.529+.98560028*d)*R,l=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=23.439*R,ra=Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l)),de=Math.asin(Math.sin(e)*Math.sin(l)),h=((18.697374558+24.06570982441908*d)*15+lo)*R-ra;return Math.asin(Math.sin(la*R)*Math.sin(de)+Math.cos(la*R)*Math.cos(de)*Math.cos(h))/R};
+const sky=(c,t)=>{const a=alt(t,c.la,c.lo);return a>5?'day':a>-7?'dusk':'night'};
+const sunDay=(c,d)=>{const a=toUtc(c.tz,d*DAY),b=toUtc(c.tz,(d+1)*DAY),f=t=>alt(t,c.la,c.lo)+.833,o={a,b};for(let t=a;t<b;t+=6e5){const u=f(t)>0,v=f(t+6e5)>0;if(u!==v){let x=t,y=t+6e5;while(y-x>5e3){const m=(x+y)/2;f(m)>0===u?x=m:y=m}o[v?'rise':'set']=x}}o.up=f((a+b)/2)>0;return o};
+const dst=(tz,t)=>{const o=offs(tz,t);for(let i=1;i<370;i++)if(offs(tz,t+i*DAY)!==o){let x=t+(i-1)*DAY,y=t+i*DAY;while(y-x>1e3){const m=(x+y)/2;offs(tz,m)===o?x=m:y=m}return{at:Math.round(y/6e4)*6e4,up:offs(tz,y)>o,m:Math.abs(offs(tz,y)-o)/6e4}}return null};
+
+/* server sync: narrows the offset from the Date header of several small requests */
+async function sync(){
+ $('sync').textContent='جارٍ ضبط الوقت مع الخادم';let lo=-1/0,hi=1/0,n=0;
+ try{for(let i=0;i<9;i++){
+  const t0=Date.now(),p0=performance.now(),r=await fetch('ping.txt?x='+t0+i,{method:'HEAD',cache:'no-store'}),t1=t0+performance.now()-p0,h=r.headers.get('date'),d=Date.parse(h||'');
+  if(!d||+r.headers.get('age')>0)throw 0;
+  lo=Math.max(lo,d-t1);hi=Math.min(hi,d+1e3-t0);if(lo>hi)throw 0;n++;
+  if(hi-lo<120)break;
+  const m=(lo+hi)/2,w=(1e3-((Date.now()+m)%1e3)-(t1-t0)/2+2e3)%1e3;await new Promise(f=>setTimeout(f,w))}
+  if(n<2)throw 0;off=(lo+hi)/2;const e=((hi-lo)/2e3).toFixed(2),s=Math.abs(off/1e3);
+  $('sync').innerHTML=`متزامن مع الخادم بدقة <span class="n">±${e}</span> ثانية. `+(s<=+e?'ساعة جهازك مضبوطة.':`ساعة جهازك ${off<0?'متقدمة':'متأخرة'} <span class="n">${s.toFixed(1)}</span> ثانية.`)
+ }catch{off=0;$('sync').textContent='الوقت من ساعة جهازك، ولم يتم التحقق من الخادم.'}
+ minute=-1;loop()}
+
+/* clock view */
+let minute=-1,sd,sdk='',dk='',dv,editing=false;
+function second(){const m=by(S.main),t=now(),o=parts(m.tz,t),s=p2(S.h12?o.hour%12||12:o.hour)+':'+p2(o.minute)+':'+p2(o.second);
+ $('big').innerHTML=[...s].map(c=>c===':'?'<i>:</i>':`<b>${c}</b>`).join('');const u=$('unix');if(u)u.textContent=Math.floor(t/1e3);
+ const k=Math.floor(t/6e4);if(k!==minute){minute=k;home();if(S.view==='cmp'&&follow)cmp()}
+ if(S.view==='tim'){evs()}}
+function home(){const m=by(S.main),t=now(),d=dayNo(m.tz,t),k=m.id+d;if(k!==sdk){sdk=k;sd=sunDay(m,d);dv=dst(m.tz,t)}
+ $('hero').className=sky(m,t);$('place').textContent=m.n+'، '+m.c;$('h12').textContent=S.h12?'24 ساعة':'12 ساعة';
+ $('date').textContent=(S.h12?(parts(m.tz,t).hour<12?'صباحًا، ':'مساءً، '):'')+fd(d*DAY,LONG);$('hij').textContent=fd(d*DAY,HL,HJ);
+ const om=offs(m.tz,t)/6e4,y=new Date(d*DAY).getUTCFullYear(),ln=sd.rise&&sd.set?(sd.set-sd.rise+(sd.set<sd.rise?DAY:0))/6e4:sd.up?1440:0;
+ const F=[['رقم الأسبوع',week(d)],['يوم السنة',d-Date.UTC(y,0,1)/DAY+1],['طول النهار',`<span class="n">${Math.floor(ln/60)}:${p2(Math.round(ln)%60)}</span> ساعة`],['المنطقة الزمنية',`<span class="n">UTC${om<0?'−':'+'}${Math.floor(Math.abs(om)/60)}${om%60?':'+p2(Math.abs(om)%60):''}</span>`],['Unix time','<span class="n" id="unix"></span>'],['التوقيت الصيفي',dv?`${dv.up?'تقديم':'تأخير'} الساعة ${fd(wall(m.tz,dv.at-1e3),{day:'numeric',month:'long',year:'numeric'})}`:'لا تغيير خلال سنة']];
+ $('facts').innerHTML=F.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');$('unix').textContent=Math.floor(t/1e3);
+ $('cities').innerHTML=S.pins.map(by).map(c=>`<li class="${sky(c,t)}"><button class="c" data-c="${c.id}"><span><strong>${c.n}</strong>${c.id===m.id?'المدينة الرئيسية':rel(c.tz,m.tz,t)}</span><span class="n">${hm(c.tz,t)}</span></button>${editing?`<button class="x" data-x="${c.id}" aria-label="حذف ${c.n}">حذف</button>`:''}</li>`).join('');arc()}
+function arc(){const w=$('arc').clientWidth;if(!w||!sd)return;const m=by(S.main),t=now(),H=125,X=v=>(v-sd.a)/(sd.b-sd.a)*w,Y=a=>H-a*(a>0?1.2:.55),q=[];for(let i=0;i<=96;i++){const v=sd.a+(sd.b-sd.a)*i/96;q.push(X(v).toFixed(1)+' '+Y(alt(v,m.la,m.lo)).toFixed(1))}
+ const a=alt(t,m.la,m.lo),x=X(t),y=Y(a),lab=(v,s,d)=>v?`<circle cx="${X(v)}" cy="${H}" r="4" fill="var(--ink)"/><text text-anchor="${d>0?'start':'end'}" x="${X(v)+10*d}" y="${H+22}">${s}</text><text text-anchor="${d>0?'start':'end'}" x="${X(v)+10*d}" y="${H+41}" style="font-size:16px;font-weight:600">${hm(m.tz,v)}</text>`:'',ok=sd.rise<sd.set;
+ $('arc').innerHTML=`<g style="direction:ltr">${a>-.8?`<circle cx="${x}" cy="${y}" r="38" fill="#ffcb2e" opacity=".3"/><circle cx="${x}" cy="${y}" r="21" fill="#ffcb2e"/>`:''}<rect y="${H}" width="${w}" height="80" fill="var(--bg)"/><path d="M${q.join('L')}" fill="none" stroke="${a>-7?'#08233d':'#9aa6e8'}" stroke-opacity=".55" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>${a>-.8?'':`<circle cx="${x}" cy="${y}" r="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`}${ok||!sd.set?lab(sd.rise,'الشروق',1):lab(sd.rise,'الشروق',-1)}${ok||!sd.rise?lab(sd.set,'الغروب',-1):lab(sd.set,'الغروب',1)}</g>`;
+ $('stars').innerHTML=a<-7?Array.from({length:46},(_,i)=>`<circle cx="${(i*61.8)%100}%" cy="${(i*37.3+i*i*3.1)%100}%" r="${i%7?.9:1.8}" fill="#fff" opacity="${.35+(i%5)*.12}"/>`).join(''):''}
+const arcRO=new ResizeObserver(arc);arcRO.observe($('arc'));
+
+/* compare */
+let follow=true,cDay=0,cMin=0;
+function cmp(){const m=by(S.main),t0=now();if(follow){const w=wall(m.tz,t0);cDay=Math.floor(w/DAY);cMin=Math.floor(w%DAY/9e5)*15}
+ $('cd').value=new Date(cDay*DAY).toISOString().slice(0,10);$('slide').value=cMin;const t=toUtc(m.tz,cDay*DAY+cMin*6e4),P=S.pins.map(by).filter(c=>c.id!==m.id),L2=[m,...P.filter(c=>!S.skip.includes(c.id))],good=(c,v)=>{const h=parts(c.tz,v).hour;return h>=8&&h<22},hs=[...Array(24).keys()].map(h=>toUtc(m.tz,cDay*DAY+h*36e5));
+ $('cmpH').textContent='كل المدن محسوبة على توقيت '+m.n+'.';$('slab').innerHTML=`الساعة في ${m.n}: <strong>${hm(m.tz,t)}</strong>`;
+ const g=hs.map(v=>L2.every(c=>good(c,v)&&good(c,v+3599e3))),rs=[];g.forEach((x,i)=>{if(x)g[i-1]?rs[rs.length-1][1]=i+1:rs.push([i,i+1])});
+ $('inc').innerHTML=P.map(c=>`<button data-i="${c.id}" aria-pressed="${!S.skip.includes(c.id)}" class="${S.skip.includes(c.id)?'':'on'}">${c.n}</button>`).join('');
+ $('best').innerHTML=rs.length?`وقت مناسب للجميع بتوقيت ${m.n}: `+rs.map(([a,b])=>`من ${hm('UTC',a*36e5)} إلى ${hm('UTC',b*36e5)}`).join('، و'):'لا توجد ساعة مناسبة لكل المدن معًا. ألغِ اختيار مدينة أو أكثر.';
+ $('cmp').innerHTML=L2.map(c=>`<div class="cr"><div class="row sp"><div><strong>${c.n}</strong> <small>${c.id===m.id?fd(cDay*DAY,{weekday:'long',day:'numeric',month:'long'}):rel(c.tz,m.tz,t)}</small></div><span class="n">${hm(c.tz,t)}</span></div><div class="hrs">${hs.map((v,i)=>`<span class="${i===Math.floor(cMin/60)?'cur':good(c,v)?'day':'night'}">${parts(c.tz,v).hour}</span>`).join('')}</div></div>`).join('')}
+$('inc').onclick=e=>{const i=e.target.dataset.i;if(i){S.skip=S.skip.includes(i)?S.skip.filter(x=>x!==i):[...S.skip,i];save();cmp();document.querySelector(`[data-i="${i}"]`)?.focus()}};
+$('slide').oninput=e=>{follow=false;cMin=+e.target.value;cmp()};$('cd').onchange=e=>{if(e.target.value){follow=false;cDay=Date.parse(e.target.value)/DAY;cmp()}};$('cnow').onclick=()=>{follow=true;cmp()};
+
+/* timer */
+let ac,ringing=0;const beep=()=>{try{for(let i=0;i<3;i++){const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+i*.25;o.frequency.value=880;g.gain.setValueAtTime(.25,s);g.gain.exponentialRampToValueAtTime(.001,s+.2);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+.22)}}catch{}};
+const cl=ms=>{const s=Math.ceil(ms/1e3),h=Math.floor(s/3600);return(h?h+':':'')+p2(Math.floor(s/60)%60)+':'+p2(s%60)};
+const hush=()=>{clearInterval(ringing);ringing=0;$('ering').textContent=''};
+function tdraw(){const T=S.tim;if(T.end&&Date.now()>=T.end){T.end=0;T.left=0;save();$('ering').textContent='انتهى الوقت';beep();let k=0;clearInterval(ringing);ringing=setInterval(()=>++k>14?clearInterval(ringing):beep(),1500)}
+ const l=T.end?T.end-Date.now():T.left;$('tf').textContent=cl(l);$('bar').firstChild.style.width=(T.len?l/T.len*100:0)+'%';$('tgo').textContent=T.end?'إيقاف مؤقت':l&&l<T.len?'استكمال':'ابدأ'}
+const setT=ms=>{hush();S.tim={len:ms,left:ms,end:0};save();tdraw()},fields=()=>{$('tm').value=Math.floor(S.tim.len/6e4);$('ts').value=S.tim.len/1e3%60};
+$('pre').innerHTML=[1,3,5,10,15,30,45,60].map(m=>`<button data-m="${m}">${m} د</button>`).join('');
+$('pre').onclick=e=>{const m=e.target.dataset.m;if(m){setT(m*6e4);fields()}};
+$('tm').oninput=$('ts').oninput=()=>setT((Math.min(999,Math.max(0,+$('tm').value||0))*60+Math.min(59,Math.max(0,+$('ts').value||0)))*1e3);
+$('tgo').onclick=()=>{try{ac??=new(self.AudioContext||webkitAudioContext)();ac.resume()}catch{}const T=S.tim;hush();if(T.end){T.left=T.end-Date.now();T.end=0}else{if(!T.left)T.left=T.len;if(!T.left)return;T.end=Date.now()+T.left}save();tdraw()};
+$('trs').onclick=()=>setT(S.tim.len);
+
+/* stopwatch */
+const sv=()=>S.sw.acc+(S.sw.at?Date.now()-S.sw.at:0),sf=ms=>{const c=Math.floor(ms/10),h=Math.floor(c/36e4);return(h?h+':':'')+p2(Math.floor(c/6e3)%60)+':'+p2(Math.floor(c/100)%60)+'.'+p2(c%100)};
+const sdraw=()=>{$('sf').textContent=sf(sv());$('sgo').textContent=S.sw.at?'إيقاف':S.sw.acc?'استكمال':'ابدأ'},lap=()=>{const l=S.sw.laps;$('laps').innerHTML=l.map((v,i)=>`<li><span>لفة ${i+1}</span><span class="n">${sf(v-(l[i-1]||0))}</span><span class="n">${sf(v)}</span></li>`).reverse().join('')};
+$('sgo').onclick=()=>{const w=S.sw;if(w.at){w.acc=sv();w.at=0}else w.at=Date.now();save();sdraw()};$('slp').onclick=()=>{if(sv()){S.sw.laps.push(sv());save();lap()}};$('srs').onclick=()=>{S.sw={acc:0,at:0,laps:[]};save();sdraw();lap()};
+setInterval(()=>{tdraw();if(S.view==='tim'&&S.sw.at)sdraw()},50);
+
+/* countdown */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+function evs(){const m=by(S.main),t=now(),y=parts(m.tz,t).year+1,A=[{n:'بداية سنة '+y,t:toUtc(m.tz,Date.UTC(y,0,1))},...S.evs.map((e,i)=>({...e,i}))].sort((a,b)=>a.t-b.t);
+ const h=A.map(e=>{const s=Math.floor(Math.abs(e.t-t)/1e3);return`<li><div><strong>${esc(e.n)}</strong><small>${fd(wall(m.tz,e.t),{day:'numeric',month:'long',year:'numeric'})}، ${hm(m.tz,e.t)}</small></div><div style="text-align:end">${e.t<t?'مضى ':''}${Math.floor(s/86400)} يوم <span class="n">${p2(Math.floor(s/3600)%24)}:${p2(Math.floor(s/60)%60)}:${p2(s%60)}</span></div>${e.i>=0?`<button data-e="${e.i}" aria-label="حذف ${esc(e.n)}">حذف</button>`:''}</li>`}).join('');$('evs').innerHTML=h}
+$('ef').onsubmit=e=>{e.preventDefault();const n=$('en').value.trim(),w=Date.parse($('ed').value+'Z');if(!n||!w){$('em').textContent='اكتب اسم الموعد وحدد التاريخ والوقت.';return}$('em').textContent='';S.evs.push({n,t:toUtc(by(S.main).tz,w)});save();$('ef').reset();evs()};
+$('evs').onclick=e=>{const i=e.target.dataset.e;if(i!=null){const[x]=S.evs.splice(+i,1);save();evs();toast('تم حذف الموعد',()=>{S.evs.push(x);save();evs()})}};
+
+/* calendar */
+let cy,cm,sel;const WD=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+function cal(){const td=dayNo(by(S.main).tz,now());if(sel==null){sel=td;const d=new Date(td*DAY);cy=d.getUTCFullYear();cm=d.getUTCMonth()}
+ const f=Date.UTC(cy,cm,1),fdn=f/DAY,last=Date.UTC(cy,cm+1,0)/DAY,st=fdn-((new Date(f).getUTCDay()-S.ws+7)%7);$('mt').textContent=fd(f,{month:'long',year:'numeric'});
+ const a=fd(f,{month:'long',year:'numeric'},HJ),b=fd(last*DAY,{month:'long',year:'numeric'},HJ);$('mh').textContent=a===b?a:a+' / '+b;let h='<thead><tr><th scope="col">أسبوع</th>'+WD.map((_,i)=>`<th scope="col">${WD[(i+S.ws)%7]}</th>`).join('')+'</tr></thead><tbody>';
+ for(let r=st;r<=last;r+=7){const th=r+(4-S.ws+7)%7;h+=`<tr><td class="wk">${week(th)}</td>`;for(let d=r;d<r+7;d++)h+=`<td><button data-d="${d}" class="${d<fdn||d>last?'out ':''}${d===td?'tod ':''}${d===sel?'sel':''}" aria-label="${fd(d*DAY,LONG)}">${new Date(d*DAY).getUTCDate()}<small>${fd(d*DAY,{day:'numeric'},HJ).replace(/\D/g,'')}</small></button></td>`;h+='</tr>'}
+ $('cal').innerHTML=h+'</tbody>';const x=sel-td,y=new Date(sel*DAY).getUTCFullYear();$('dinfo').innerHTML=`<strong>${fd(sel*DAY,LONG)}</strong><br>${fd(sel*DAY,HL,HJ)}<br>${x?(x>0?'باقي ':'مضى ')+Math.abs(x)+' يوم':'اليوم'}، يوم ${sel-Date.UTC(y,0,1)/DAY+1} من السنة، الأسبوع ${week(sel)}`}
+$('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(b){sel=+b.dataset.d;cal();document.querySelector(`[data-d="${sel}"]`)?.focus()}};
+const mv=n=>{const d=new Date(Date.UTC(cy,cm+n,1));cy=d.getUTCFullYear();cm=d.getUTCMonth();cal()};$('mp').onclick=()=>mv(-1);$('mn').onclick=()=>mv(1);$('m0').onclick=()=>{sel=null;cal()};$('ws').onchange=e=>{S.ws=+e.target.value;save();cal()};
+
+/* city picker, toast, nav */
+let mode='main',tt;const nz=s=>s.toLowerCase().replace(/[\u064b-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+const list=()=>{const q=nz($('q').value.trim()),t=now(),r=C.filter(c=>(mode==='main'||!S.pins.includes(c.id))&&nz([c.n,c.c,c.id].join(' ')).includes(q));$('res').innerHTML=r.map(c=>`<li><button data-c="${c.id}"><span>${c.n} <small>${c.c}</small></span><span class="n">${hm(c.tz,t)}</span></button></li>`).join('')||'<li>لا توجد نتيجة. جرّب أقرب مدينة كبيرة في نفس المنطقة الزمنية.</li>'};
+const open=m=>{mode=m;$('dt').textContent=m==='main'?'المدينة الرئيسية':'إضافة مدينة';$('q').value='';list();$('dlg').showModal()};
+$('q').oninput=list;$('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+const setMain=id=>{S.main=id;save();second();home();scrollTo({top:0})};
+$('res').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;$('dlg').close();if(mode==='main')setMain(b.dataset.c);else{S.pins.push(b.dataset.c);save();home()}};
+$('place').onclick=()=>open('main');$('add').onclick=()=>open('add');
+$('edit').onclick=()=>{editing=!editing;$('edit').textContent=editing?'تم':'تعديل';home()};
+function toast(s,u){const b=$('toast');b.firstChild.textContent=s;b.hidden=false;b.lastChild.onclick=()=>{u();b.hidden=true};clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,5e3)}
+$('cities').onclick=e=>{const x=e.target.closest('[data-x]'),c=e.target.closest('[data-c]');if(x){const id=x.dataset.x,i=S.pins.indexOf(id);S.pins.splice(i,1);save();home();toast('تم حذف '+by(id).n,()=>{S.pins.splice(i,0,id);save();home()})}else if(c&&!editing)setMain(c.dataset.c)};
+$('h12').onclick=()=>{S.h12=!S.h12;save();second();home()};$('sync').onclick=sync;
+if(!document.fullscreenEnabled)$('full').hidden=true;$('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('full').hidden=true})};
+function show(v){S.view=v;save();for(const k of['clock','cmp','tim','cal'])$('v-'+k).hidden=k!==v;for(const b of $('nav').children){b.classList.toggle('on',b.dataset.v===v);b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}scrollTo(0,0);if(v==='cmp')cmp();if(v==='cal')cal();if(v==='tim')evs();if(v==='clock')arc()}
+$('nav').onclick=e=>{const v=e.target.dataset.v;if(v)show(v)};
+let lt;function loop(){clearTimeout(lt);second();lt=setTimeout(loop,1002-now()%1e3)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){minute=-1;loop();if(Date.now()-last>6e5){last=Date.now();sync()}}});
+let last=Date.now();
+const start=d=>{if(d?.main)Object.assign(S,d);$('ws').value=S.ws;fields();sdraw();lap();tdraw();loop();show(S.view);sync()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
