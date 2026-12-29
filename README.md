@@ -1,4 +1,4 @@
-# ساعة العالم الدقيقة (World Clock)
+# World Clock
 
 تطبيق ساعة عربي في صفحة واحدة، فكرته مستوحاة من Time.is وتصميمه أصلي.
 
@@ -21,6 +21,7 @@ python3 -m http.server 8000
 ## الملفات
 
 - `index.html`: التطبيق كاملًا.
+- `icon.svg` وملفات PNG و`manifest.json`: الأيقونة والاسم عند الإضافة إلى Home Screen.
 - `ping.txt`: ملف صغير يطلبه التطبيق ليقرأ وقت الخادم من `Date` header. لو فشل الطلب يستخدم ساعة الجهاز.
 
 الخط Readex Pro يُحمَّل من Google Fonts. المدن والمواعيد تُحفظ في `localStorage` على الجهاز نفسه.
