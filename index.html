@@ -10,7 +10,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1030);--ink:light-dark(#08233d,#eef3ff);--soft:light-dark(#4a6076,#aab6da);--fill:light-dark(#e6f3fc,#1a2250);--line:light-dark(#c5dcec,#303a72);--sun:#ffcb2e;--err:light-dark(#b3261e,#ffb0a5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Readex Pro",Tahoma,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font,"Readex Pro"),Tahoma,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .w{max-width:960px;margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
 h1,h2{font-weight:600;line-height:1.2;margin:0}h1{font-size:32px}h2{font-size:21px}p{margin:0}small{font-size:13px}
 button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:6px 14px}
@@ -18,20 +18,20 @@ button{cursor:pointer;background:var(--fill);border-color:transparent}button.on,
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}.n{direction:ltr;unicode-bidi:isolate}
 .view{padding-top:calc(24px + env(safe-area-inset-top,0px))}
-.day{background:#8ed0f6;color:#08233d}.dusk{background:#fab089;color:#3a1430}.night{background:#18225a;color:#fff}
+.day{background:var(--d3,#8ed0f6);color:var(--d4,#08233d)}.dusk{background:var(--u3,#fab089);color:var(--u4,#3a1430)}.night{background:var(--n3,#18225a);color:var(--n4,#fff)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
 <main id="v-clock">
 <style>
 #hero{position:relative;padding-top:calc(12px + env(safe-area-inset-top,0px));text-align:center;overflow:hidden}
-#hero.day{background:linear-gradient(#58aee9,#c9e9fa)}#hero.dusk{background:linear-gradient(#f59b78,#ffdca6)}#hero.night{background:linear-gradient(#0a1038,#323a86)}
+#hero{background:linear-gradient(var(--s1,#0a1038),var(--s2,#323a86));color:var(--si,#fff)}
 #hero button{background:#ffffff40;color:inherit}#hero.night button{background:#ffffff26}
 #place{font-size:22px;font-weight:600;margin-top:clamp(14px,4vh,40px);padding-inline:20px}
 #big{direction:ltr;font-weight:300;font-size:min(20vw,168px);line-height:1.15;display:flex;justify-content:center}
-#big b{font-weight:inherit;width:.62em}#big i{font-style:normal;width:.28em}
+#big b{font-weight:inherit;width:var(--dw,.62em)}#big i{font-style:normal;width:.28em}
 #date{font-size:19px;font-weight:500}#sync{font-size:14px;margin-top:8px}
-#arc{display:block;width:100%;height:200px;margin-top:4px}#arc text{font-size:13px;fill:var(--ink)}#stars{position:absolute;inset:0;width:100%;height:70%;pointer-events:none}
+#arc{display:block;width:100%;height:200px;margin-top:4px}#arc.kb{outline:3px solid var(--sun);outline-offset:-3px}#arc{outline:none;touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none}#arc text{font-size:13px;fill:var(--ink)}#simt{font-size:16px;font-weight:600;margin-top:6px}#tw{list-style:none;margin:12px 0 0;padding:0}#tw li{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;padding:10px 0;border-top:1px solid var(--line)}#tw li:first-child{border:0;color:var(--soft);font-size:14px}#stars{position:absolute;inset:0;width:100%;height:70%;pointer-events:none}
 #facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin:8px 0 32px}#facts dt{font-size:14px;color:var(--soft)}#facts dd{margin:0;font-size:19px;font-weight:500}
 @media(max-width:600px){#facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin:0 0 24px}#facts dt{font-size:13px}#facts dd{font-size:16px;line-height:1.4}#arc{height:192px}}
 </style>
@@ -39,8 +39,8 @@ button{cursor:pointer;background:var(--fill);border-color:transparent}button.on,
 <div class="w" style="position:relative"><div class="row sp"><button id="h12">12 ساعة</button><button id="full">ملء الشاشة</button></div>
 <button id="place" aria-label="تغيير المدينة">الكويت</button>
 <div id="big" role="timer" aria-label="الوقت الآن"></div>
-<p id="date"></p><p id="hij"></p><p id="sync">جارٍ ضبط الوقت مع الخادم</p></div>
-<svg id="arc" role="img" aria-label="مسار الشمس خلال اليوم"></svg></section>
+<p id="date"></p><p id="hij"></p><p id="sync">جارٍ ضبط الوقت مع الخادم</p><p id="simt" hidden></p></div>
+<svg id="arc" role="slider" tabindex="0" aria-label="اسحب الشمس لمعاينة وقت آخر من اليوم" aria-valuemin="0" aria-valuemax="1439"></svg></section>
 <div class="w"><dl id="facts"></dl></div>
 
 <style>
@@ -52,6 +52,7 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
 </style>
 <section><div class="w row sp"><h2>مدن العالم</h2><div class="row"><button id="edit">تعديل</button><button id="add" class="go">إضافة مدينة</button></div></div>
 <ul id="cities"></ul></section>
+<section class="w" style="margin-top:32px"><h2>مراحل الشفق اليوم</h2><p style="color:var(--soft)">الدرجة هي نزول الشمس تحت الأفق. اسحب الشمس على المنحنى لتشوف لون السماء في كل مرحلة.</p><ul id="tw"></ul></section>
 <footer dir="ltr">Designed by Dr. Wael Shoabe • Built with Claude</footer>
 </main>
 
@@ -242,7 +243,7 @@ const rel=(a,b,t)=>{const d=Math.round((offs(a,t)-offs(b,t))/6e4),x=dayNo(a,t)-d
 /* sun */
 const R=Math.PI/180,alt=(t,la,lo)=>{const d=t/DAY-10957.5,g=(357.529+.98560028*d)*R,l=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=23.439*R,ra=Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l)),de=Math.asin(Math.sin(e)*Math.sin(l)),h=((18.697374558+24.06570982441908*d)*15+lo)*R-ra;return Math.asin(Math.sin(la*R)*Math.sin(de)+Math.cos(la*R)*Math.cos(de)*Math.cos(h))/R};
 const sky=(c,t)=>{const a=alt(t,c.la,c.lo);return a>5?'day':a>-7?'dusk':'night'};
-const sunDay=(c,d)=>{const a=toUtc(c.tz,d*DAY),b=toUtc(c.tz,(d+1)*DAY),f=t=>alt(t,c.la,c.lo)+.833,o={a,b};for(let t=a;t<b;t+=6e5){const u=f(t)>0,v=f(t+6e5)>0;if(u!==v){let x=t,y=t+6e5;while(y-x>5e3){const m=(x+y)/2;f(m)>0===u?x=m:y=m}o[v?'rise':'set']=x}}o.up=f((a+b)/2)>0;return o};
+const sunDay=(c,d)=>{const a=toUtc(c.tz,d*DAY),b=toUtc(c.tz,(d+1)*DAY),f=t=>alt(t,c.la,c.lo)+.833,o={a,b};for(let t=a;t<b;t+=6e5){const u=f(t)>0,v=f(t+6e5)>0;if(u!==v){let x=t,y=t+6e5;while(y-x>5e3){const m=(x+y)/2;f(m)>0===u?x=m:y=m}o[v?'rise':'set']=x}}o.up=f((a+b)/2)>0;o.tw=[-.833,-6,-12,-18].map(z=>{const g=t=>alt(t,c.la,c.lo)-z,q=[];for(let t=a;t<b;t+=6e5){const u=g(t)>0;if(u!==(g(t+6e5)>0)){let x=t,y=t+6e5;while(y-x>5e3){const m=(x+y)/2;g(m)>0===u?x=m:y=m}q[u?1:0]=x}}return q});return o};
 const dst=(tz,t)=>{const o=offs(tz,t);for(let i=1;i<370;i++)if(offs(tz,t+i*DAY)!==o){let x=t+(i-1)*DAY,y=t+i*DAY;while(y-x>1e3){const m=(x+y)/2;offs(tz,m)===o?x=m:y=m}return{at:Math.round(y/6e4)*6e4,up:offs(tz,y)>o,m:Math.abs(offs(tz,y)-o)/6e4}}return null};
 
 /* server sync: x-timer (CDN edge clock, sub-second) when present, else the Date header, with or without Age */
@@ -260,23 +261,44 @@ async function sync(){if(syncing)return;syncing=true;$('sync').textContent='جا
  else{off=0;$('sync').textContent='الوقت من ساعة جهازك، ولم يتم التحقق من الخادم.'}
  syncing=false;minute=-1;loop()}
 
+/* sky palettes */
+const pv='';const TN={now:['الحالي','#58aee9,#c9e9fa,#8ed0f6,#08233d','#f59b78,#ffdca6,#fab089,#3a1430','#0a1038,#323a86,#18225a,#fff','#ffcb2e','#e6f3fc','#c5dcec']};
+/* sky colour from the sun's altitude, and the time shown while the sun is dragged */
+let sim=null;const view=()=>sim??now();
+const hx=c=>{c=c.replace('#','');if(c.length<6)c=[...c].map(x=>x+x).join('');return[0,2,4].map(i=>parseInt(c.slice(i,i+2),16))},mix=(a,b,k)=>{a=hx(a);b=hx(b);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*k).toString(16).padStart(2,'0')).join('')};
+const lum=c=>{const[r,g,b]=hx(c).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b},con=(a,b)=>{a=lum(a);b=lum(b);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+const ramp=(st,a)=>{if(a>=st[0][0])return st[0][1];for(let i=1;i<st.length;i++)if(a>=st[i][0])return mix(st[i][1],st[i-1][1],(a-st[i][0])/(st[i-1][0]-st[i][0]));return st[st.length-1][1]};
+const inkOn=(cs,o)=>o.map(c=>[Math.min(...cs.map(x=>con(c,x))),c]).sort((a,b)=>b[0]-a[0])[0][1];
+const skyAt=a=>{const t=TN.now,[d,u,n]=[1,2,3].map(i=>t[i].split(',')),v=mix(u[0],'#8a2f6b',.6),o=[d[3],u[3],n[3],'#1a0a20'];
+ const s1=ramp([[8,d[0]],[3.5,mix(d[0],u[1],.45)],[1,u[0]],[-2,u[0]],[-4,mix(v,n[0],.5)],[-6,mix(v,n[0],.68)],[-12,mix(v,n[0],.9)],[-18,n[0]]],a),s2=ramp([[8,d[1]],[4,u[1]],[-2,u[1]],[-4,mix(v,n[1],.3)],[-6,mix(v,n[1],.5)],[-12,mix(v,n[1],.85)],[-18,n[1]]],a),s3=ramp([[8,d[2]],[3.5,mix(d[2],u[1],.5)],[1,u[2]],[-2,u[2]],[-4,mix(v,n[2],.45)],[-12,mix(v,n[2],.85)],[-18,n[2]]],a);return{s1,s2,s3,si:inkOn([mix(s1,s2,.1),mix(s1,s2,.7)],a>4?[d[3]]:a>-2?[u[3]]:o),s4:inkOn([s3],a>4?[d[3]]:a>-2?[u[3]]:o)}};
+const phase=(a,am)=>a>-.833?'نهار':a>-6?(am?'الفجر المدني':'الشفق المدني'):a>-12?(am?'الفجر البحري':'الشفق البحري'):a>-18?(am?'الفجر الفلكي':'الشفق الفلكي'):'ليل';
+
 /* clock view */
 let minute=-1,sd,sdk='',dk='',dv,editing=false;
-function second(){const m=by(S.main),t=now(),o=parts(m.tz,t),s=p2(S.h12?o.hour%12||12:o.hour)+':'+p2(o.minute)+':'+p2(o.second);
+function second(){const m=by(S.main),t=view(),o=parts(m.tz,t),s=p2(S.h12?o.hour%12||12:o.hour)+':'+p2(o.minute)+':'+p2(o.second);
  $('big').innerHTML=[...s].map(c=>c===':'?'<i>:</i>':`<b>${c}</b>`).join('');const u=$('unix');if(u)u.textContent=Math.floor(t/1e3);
  const k=Math.floor(t/6e4);if(k!==minute){minute=k;home();if(S.view==='cmp'&&follow)cmp()}
  if(S.view==='tim'){evs()}}
-function home(){const m=by(S.main),t=now(),d=dayNo(m.tz,t),k=m.id+d;if(k!==sdk){sdk=k;sd=sunDay(m,d);dv=dst(m.tz,t)}
- $('hero').className=sky(m,t);$('place').textContent=m.n+'، '+m.c;$('h12').textContent=S.h12?'24 ساعة':'12 ساعة';
+function home(){const m=by(S.main),t=view(),d=dayNo(m.tz,t),k=m.id+d;if(k!==sdk){sdk=k;sd=sunDay(m,d);dv=dst(m.tz,t)}
+ const al=pv?{day:40,dusk:-1,night:-30}[pv]:alt(t,m.la,m.lo),K=skyAt(al);$('hero').className=pv||sky(m,t);for(const k of['s1','s2','si'])$('hero').style.setProperty('--'+k,K[k]);$('place').textContent=m.n+'، '+m.c;$('h12').textContent=S.h12?'24 ساعة':'12 ساعة';
  $('date').textContent=(S.h12?(parts(m.tz,t).hour<12?'صباحًا، ':'مساءً، '):'')+fd(d*DAY,LONG);$('hij').textContent=fd(d*DAY,HL,HJ);
  const om=offs(m.tz,t)/6e4,y=new Date(d*DAY).getUTCFullYear(),ln=sd.rise&&sd.set?(sd.set-sd.rise+(sd.set<sd.rise?DAY:0))/6e4:sd.up?1440:0;
  const F=[['رقم الأسبوع',week(d)],['يوم السنة',d-Date.UTC(y,0,1)/DAY+1],['طول النهار',`<span class="n">${Math.floor(ln/60)}:${p2(Math.round(ln)%60)}</span> ساعة`],['المنطقة الزمنية',`<span class="n">UTC${om<0?'−':'+'}${Math.floor(Math.abs(om)/60)}${om%60?':'+p2(Math.abs(om)%60):''}</span>`],['Unix time','<span class="n" id="unix"></span>'],['التوقيت الصيفي',dv?`${dv.up?'تقديم':'تأخير'} الساعة ${fd(wall(m.tz,dv.at-1e3),{day:'numeric',month:'long',year:'numeric'})}`:'لا يوجد']];
  $('facts').innerHTML=F.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');$('unix').textContent=Math.floor(t/1e3);
- $('cities').innerHTML=S.pins.map(by).map(c=>`<li class="${sky(c,t)}"><button class="c" data-c="${c.id}"><span><strong>${c.n}</strong>${c.id===m.id?'المدينة الرئيسية':rel(c.tz,m.tz,t)}</span><span class="n">${hm(c.tz,t)}</span></button>${editing?`<button class="x" data-x="${c.id}" aria-label="حذف ${c.n}">حذف</button>`:''}</li>`).join('');arc()}
-function arc(){const w=$('arc').clientWidth;if(!w||!sd)return;const m=by(S.main),t=now(),H=125,X=v=>(v-sd.a)/(sd.b-sd.a)*w,Y=a=>H-a*(a>0?1.2:.55),q=[];for(let i=0;i<=96;i++){const v=sd.a+(sd.b-sd.a)*i/96;q.push(X(v).toFixed(1)+' '+Y(alt(v,m.la,m.lo)).toFixed(1))}
+ $('cities').innerHTML=S.pins.map(by).map(c=>{const k=skyAt(alt(t,c.la,c.lo));return`<li style="background:${k.s3};color:${k.s4}"><button class="c" data-c="${c.id}"><span><strong>${c.n}</strong>${c.id===m.id?'المدينة الرئيسية':rel(c.tz,m.tz,t)}</span><span class="n">${hm(c.tz,t)}</span></button>${editing?`<button class="x" data-x="${c.id}" aria-label="حذف ${c.n}">حذف</button>`:''}</li>`}).join('');
+ const tm=v=>v?hm(m.tz,v):'لا يحدث';$('tw').innerHTML='<li><span>المرحلة</span><span>الصبح</span><span>المساء</span></li>'+[['الشروق والغروب',0],['الشفق المدني 6°',1],['الشفق البحري 12°',2],['الشفق الفلكي 18°',3]].map(([n,i])=>`<li><span>${n}</span><strong>${tm(sd.tw[i][0])}</strong><strong>${tm(sd.tw[i][1])}</strong></li>`).join('');arc()}
+function arc(){const w=$('arc').clientWidth;if(!w||!sd)return;const m=by(S.main),t=view(),H=125,X=v=>(v-sd.a)/(sd.b-sd.a)*w,Y=a=>H-a*(a>0?1.2:.55),q=[];for(let i=0;i<=96;i++){const v=sd.a+(sd.b-sd.a)*i/96;q.push(X(v).toFixed(1)+' '+Y(alt(v,m.la,m.lo)).toFixed(1))}
  const a=alt(t,m.la,m.lo),x=Math.min(w-26,Math.max(26,X(t))),y=Y(a),lab=(v,s,d)=>v?`<circle cx="${X(v)}" cy="${H}" r="4" fill="var(--ink)"/><text text-anchor="${d>0?'start':'end'}" x="${X(v)+10*d}" y="${H+22}">${s}</text><text text-anchor="${d>0?'start':'end'}" x="${X(v)+10*d}" y="${H+41}" style="font-size:16px;font-weight:600">${hm(m.tz,v)}</text>`:'',ok=sd.rise<sd.set;
- $('arc').innerHTML=`<g style="direction:ltr">${a>-.8?`<circle cx="${x}" cy="${y}" r="38" fill="#ffcb2e" opacity=".3"/><circle cx="${x}" cy="${y}" r="21" fill="#ffcb2e"/>`:''}<rect y="${H}" width="${w}" height="80" fill="var(--bg)"/><path d="M${q.join('L')}" fill="none" stroke="${a>-7?'#08233d':'#9aa6e8'}" stroke-opacity=".55" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>${a>-.8?'':`<circle cx="${x}" cy="${y}" r="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`}${ok||!sd.set?lab(sd.rise,'الشروق',1):lab(sd.rise,'الشروق',-1)}${ok||!sd.rise?lab(sd.set,'الغروب',-1):lab(sd.set,'الغروب',1)}</g>`;
- $('stars').innerHTML=a<-7?Array.from({length:46},(_,i)=>`<circle cx="${(i*61.8)%100}%" cy="${(i*37.3+i*i*3.1)%100}%" r="${i%7?.9:1.8}" fill="#fff" opacity="${.35+(i%5)*.12}"/>`).join(''):''}
+ $('arc').innerHTML=`<g style="direction:ltr">${a>-.8?`<circle cx="${x}" cy="${y}" r="38" fill="var(--sun)" opacity=".3"/><circle cx="${x}" cy="${y}" r="21" fill="var(--sun)"/>`:''}<rect y="${H}" width="${w}" height="80" fill="var(--bg)"/><clipPath id="ca"><rect width="${w}" height="${H}"/></clipPath><clipPath id="cb"><rect y="${H}" width="${w}" height="80"/></clipPath>${[['ca','currentColor'],['cb','var(--soft)']].map(([i,c])=>`<path clip-path="url(#${i})" d="M${q.join('L')}" fill="none" stroke="${c}" stroke-opacity=".7" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>`).join('')}${sd.tw.slice(1).flat().filter(Boolean).map(v=>`<circle cx="${X(v)}" cy="${Y(alt(v,m.la,m.lo))}" r="3" fill="var(--ink)"/>`).join('')}${a>-.8?'':`<circle cx="${x}" cy="${y}" r="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`}${ok||!sd.set?lab(sd.rise,'الشروق',1):lab(sd.rise,'الشروق',-1)}${ok||!sd.rise?lab(sd.set,'الغروب',-1):lab(sd.set,'الغروب',1)}</g>`;
+ $('stars').innerHTML=(pv?pv==='night':a<-6)?Array.from({length:46},(_,i)=>`<circle cx="${(i*61.8)%100}%" cy="${(i*37.3+i*i*3.1)%100}%" r="${i%7?.9:1.8}" fill="#fff" opacity="${((.35+(i%5)*.12)*(pv?1:Math.min(1,(-6-a)/8))).toFixed(2)}"/>`).join(''):''}
+/* drag the sun: preview any time of today, then glide back to now */
+let glide=0,rq=0;const paint=()=>{rq=0;const m=by(S.main),t=view();second();home();$('sync').hidden=sim!=null;$('simt').hidden=sim==null;const o=parts(m.tz,t);$('arc').setAttribute('aria-valuenow',o.hour*60+o.minute);$('arc').setAttribute('aria-valuetext',hm(m.tz,t)+'، '+phase(alt(t,m.la,m.lo),o.hour<12));
+ if(sim!=null){const d=Math.round((sim-now())/6e4);$('simt').textContent=phase(alt(t,m.la,m.lo),o.hour<12)+(d?'، '+(d>0?'بعد ':'قبل ')+hours(Math.abs(d)):'، الآن')}};
+const draw=()=>rq||=requestAnimationFrame(paint),setSim=t=>{cancelAnimationFrame(glide);sim=Math.floor(Math.min(sd.b-6e4,Math.max(sd.a,t))/6e4)*6e4;draw()};
+const back=()=>{if(sim==null)return;cancelAnimationFrame(glide);const from=sim,t0=performance.now(),ms=matchMedia('(prefers-reduced-motion:reduce)').matches?0:600,step=n=>{const k=ms?Math.min(1,Math.max(0,(n-t0)/ms)):1;if(k<1){sim=from+(now()-from)*(1-(1-k)**3);paint();glide=requestAnimationFrame(step)}else{sim=null;minute=-1;paint()}};glide=requestAnimationFrame(step)};
+{const A=$('arc');let on=false;const at=e=>{const b=A.getBoundingClientRect();setSim(sd.a+(e.clientX-b.left)/b.width*(sd.b-sd.a))};
+ A.onpointerdown=e=>{if(e.button)return;on=true;A.classList.remove('kb');try{A.setPointerCapture(e.pointerId)}catch{}at(e)};A.onpointermove=e=>{if(on)at(e)};A.onpointerup=A.onpointercancel=()=>{if(on){on=false;back()}};
+ A.onkeydown=e=>{const d={ArrowRight:15,ArrowUp:15,ArrowLeft:-15,ArrowDown:-15}[e.key];if(d){e.preventDefault();setSim(view()+d*6e4)}else if(e.key==='Escape')back()};A.onkeyup=e=>{if(e.key!=='Escape')A.classList.add('kb')};A.onblur=()=>{A.classList.remove('kb');back()}}
 const arcRO=new ResizeObserver(arc);arcRO.observe($('arc'));
 
 /* compare */
