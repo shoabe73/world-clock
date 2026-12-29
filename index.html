@@ -33,6 +33,7 @@ button{cursor:pointer;background:var(--fill);border-color:transparent}button.on,
 #date{font-size:19px;font-weight:500}#sync{font-size:14px;margin-top:8px}
 #arc{display:block;width:100%;height:200px;margin-top:4px}#arc text{font-size:13px;fill:var(--ink)}#stars{position:absolute;inset:0;width:100%;height:70%;pointer-events:none}
 #facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin:8px 0 32px}#facts dt{font-size:14px;color:var(--soft)}#facts dd{margin:0;font-size:19px;font-weight:500}
+@media(max-width:600px){#facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin:0 0 24px}#facts dt{font-size:13px}#facts dd{font-size:16px;line-height:1.4}#arc{height:192px}}
 </style>
 <section id="hero" class="night"><svg id="stars" aria-hidden="true"></svg>
 <div class="w" style="position:relative"><div class="row sp"><button id="h12">12 ساعة</button><button id="full">ملء الشاشة</button></div>
@@ -232,7 +233,7 @@ const parts=(tz,t)=>{const f=fc[tz]??=new Intl.DateTimeFormat('en-US',{timeZone:
 const offs=(tz,t)=>{t=Math.floor(t/1e3)*1e3;const o=parts(tz,t);return Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute,o.second)-t};
 const toUtc=(tz,wall)=>{let t=wall-offs(tz,wall);return wall-offs(tz,t)};
 const wall=(tz,t)=>t+offs(tz,t),dayNo=(tz,t)=>Math.floor(wall(tz,t)/DAY);
-const hm=(tz,t)=>{const o=parts(tz,t);return S.h12?`${o.hour%12||12}:${p2(o.minute)} ${o.hour<12?'ص':'م'}`:p2(o.hour)+':'+p2(o.minute)};
+const hm=(tz,t)=>{const o=parts(tz,t);return S.h12?`\u202b${o.hour%12||12}:${p2(o.minute)} ${o.hour<12?'ص':'م'}\u202c`:p2(o.hour)+':'+p2(o.minute)};
 const fd=(ms,o,l=L)=>new Intl.DateTimeFormat(l,{timeZone:'UTC',...o}).format(ms),LONG={weekday:'long',day:'numeric',month:'long',year:'numeric'},HL={day:'numeric',month:'long',year:'numeric'};
 const week=d=>{const w=(d+3)%7,th=d-w+3,y=new Date(th*DAY).getUTCFullYear();return 1+Math.floor((th-Date.UTC(y,0,1)/DAY)/7)};
 const hours=m=>{const h=Math.floor(m/60),r=m%60,a=h===1?'ساعة':h===2?'ساعتين':h?h+(h<11?' ساعات':' ساعة'):'';return a+(r?(a?' و':'')+r+' دقيقة':'')};
@@ -269,11 +270,11 @@ function home(){const m=by(S.main),t=now(),d=dayNo(m.tz,t),k=m.id+d;if(k!==sdk){
  $('hero').className=sky(m,t);$('place').textContent=m.n+'، '+m.c;$('h12').textContent=S.h12?'24 ساعة':'12 ساعة';
  $('date').textContent=(S.h12?(parts(m.tz,t).hour<12?'صباحًا، ':'مساءً، '):'')+fd(d*DAY,LONG);$('hij').textContent=fd(d*DAY,HL,HJ);
  const om=offs(m.tz,t)/6e4,y=new Date(d*DAY).getUTCFullYear(),ln=sd.rise&&sd.set?(sd.set-sd.rise+(sd.set<sd.rise?DAY:0))/6e4:sd.up?1440:0;
- const F=[['رقم الأسبوع',week(d)],['يوم السنة',d-Date.UTC(y,0,1)/DAY+1],['طول النهار',`<span class="n">${Math.floor(ln/60)}:${p2(Math.round(ln)%60)}</span> ساعة`],['المنطقة الزمنية',`<span class="n">UTC${om<0?'−':'+'}${Math.floor(Math.abs(om)/60)}${om%60?':'+p2(Math.abs(om)%60):''}</span>`],['Unix time','<span class="n" id="unix"></span>'],['التوقيت الصيفي',dv?`${dv.up?'تقديم':'تأخير'} الساعة ${fd(wall(m.tz,dv.at-1e3),{day:'numeric',month:'long',year:'numeric'})}`:'لا تغيير خلال سنة']];
+ const F=[['رقم الأسبوع',week(d)],['يوم السنة',d-Date.UTC(y,0,1)/DAY+1],['طول النهار',`<span class="n">${Math.floor(ln/60)}:${p2(Math.round(ln)%60)}</span> ساعة`],['المنطقة الزمنية',`<span class="n">UTC${om<0?'−':'+'}${Math.floor(Math.abs(om)/60)}${om%60?':'+p2(Math.abs(om)%60):''}</span>`],['Unix time','<span class="n" id="unix"></span>'],['التوقيت الصيفي',dv?`${dv.up?'تقديم':'تأخير'} الساعة ${fd(wall(m.tz,dv.at-1e3),{day:'numeric',month:'long',year:'numeric'})}`:'لا يوجد']];
  $('facts').innerHTML=F.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');$('unix').textContent=Math.floor(t/1e3);
  $('cities').innerHTML=S.pins.map(by).map(c=>`<li class="${sky(c,t)}"><button class="c" data-c="${c.id}"><span><strong>${c.n}</strong>${c.id===m.id?'المدينة الرئيسية':rel(c.tz,m.tz,t)}</span><span class="n">${hm(c.tz,t)}</span></button>${editing?`<button class="x" data-x="${c.id}" aria-label="حذف ${c.n}">حذف</button>`:''}</li>`).join('');arc()}
 function arc(){const w=$('arc').clientWidth;if(!w||!sd)return;const m=by(S.main),t=now(),H=125,X=v=>(v-sd.a)/(sd.b-sd.a)*w,Y=a=>H-a*(a>0?1.2:.55),q=[];for(let i=0;i<=96;i++){const v=sd.a+(sd.b-sd.a)*i/96;q.push(X(v).toFixed(1)+' '+Y(alt(v,m.la,m.lo)).toFixed(1))}
- const a=alt(t,m.la,m.lo),x=X(t),y=Y(a),lab=(v,s,d)=>v?`<circle cx="${X(v)}" cy="${H}" r="4" fill="var(--ink)"/><text text-anchor="${d>0?'start':'end'}" x="${X(v)+10*d}" y="${H+22}">${s}</text><text text-anchor="${d>0?'start':'end'}" x="${X(v)+10*d}" y="${H+41}" style="font-size:16px;font-weight:600">${hm(m.tz,v)}</text>`:'',ok=sd.rise<sd.set;
+ const a=alt(t,m.la,m.lo),x=Math.min(w-26,Math.max(26,X(t))),y=Y(a),lab=(v,s,d)=>v?`<circle cx="${X(v)}" cy="${H}" r="4" fill="var(--ink)"/><text text-anchor="${d>0?'start':'end'}" x="${X(v)+10*d}" y="${H+22}">${s}</text><text text-anchor="${d>0?'start':'end'}" x="${X(v)+10*d}" y="${H+41}" style="font-size:16px;font-weight:600">${hm(m.tz,v)}</text>`:'',ok=sd.rise<sd.set;
  $('arc').innerHTML=`<g style="direction:ltr">${a>-.8?`<circle cx="${x}" cy="${y}" r="38" fill="#ffcb2e" opacity=".3"/><circle cx="${x}" cy="${y}" r="21" fill="#ffcb2e"/>`:''}<rect y="${H}" width="${w}" height="80" fill="var(--bg)"/><path d="M${q.join('L')}" fill="none" stroke="${a>-7?'#08233d':'#9aa6e8'}" stroke-opacity=".55" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>${a>-.8?'':`<circle cx="${x}" cy="${y}" r="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`}${ok||!sd.set?lab(sd.rise,'الشروق',1):lab(sd.rise,'الشروق',-1)}${ok||!sd.rise?lab(sd.set,'الغروب',-1):lab(sd.set,'الغروب',1)}</g>`;
  $('stars').innerHTML=a<-7?Array.from({length:46},(_,i)=>`<circle cx="${(i*61.8)%100}%" cy="${(i*37.3+i*i*3.1)%100}%" r="${i%7?.9:1.8}" fill="#fff" opacity="${.35+(i%5)*.12}"/>`).join(''):''}
 const arcRO=new ResizeObserver(arc);arcRO.observe($('arc'));
