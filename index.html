@@ -244,19 +244,20 @@ const sky=(c,t)=>{const a=alt(t,c.la,c.lo);return a>5?'day':a>-7?'dusk':'night'}
 const sunDay=(c,d)=>{const a=toUtc(c.tz,d*DAY),b=toUtc(c.tz,(d+1)*DAY),f=t=>alt(t,c.la,c.lo)+.833,o={a,b};for(let t=a;t<b;t+=6e5){const u=f(t)>0,v=f(t+6e5)>0;if(u!==v){let x=t,y=t+6e5;while(y-x>5e3){const m=(x+y)/2;f(m)>0===u?x=m:y=m}o[v?'rise':'set']=x}}o.up=f((a+b)/2)>0;return o};
 const dst=(tz,t)=>{const o=offs(tz,t);for(let i=1;i<370;i++)if(offs(tz,t+i*DAY)!==o){let x=t+(i-1)*DAY,y=t+i*DAY;while(y-x>1e3){const m=(x+y)/2;offs(tz,m)===o?x=m:y=m}return{at:Math.round(y/6e4)*6e4,up:offs(tz,y)>o,m:Math.abs(offs(tz,y)-o)/6e4}}return null};
 
-/* server sync: narrows the offset from the Date header of several small requests */
-async function sync(){
- $('sync').textContent='جارٍ ضبط الوقت مع الخادم';let lo=-1/0,hi=1/0,n=0;
- try{for(let i=0;i<9;i++){
-  const t0=Date.now(),p0=performance.now(),r=await fetch('ping.txt?x='+t0+i,{method:'HEAD',cache:'no-store'}),t1=t0+performance.now()-p0,h=r.headers.get('date'),d=Date.parse(h||'');
-  if(!d||+r.headers.get('age')>0)throw 0;
-  lo=Math.max(lo,d-t1);hi=Math.min(hi,d+1e3-t0);if(lo>hi)throw 0;n++;
-  if(hi-lo<120)break;
-  const m=(lo+hi)/2,w=(1e3-((Date.now()+m)%1e3)-(t1-t0)/2+2e3)%1e3;await new Promise(f=>setTimeout(f,w))}
-  if(n<2)throw 0;off=(lo+hi)/2;const e=((hi-lo)/2e3).toFixed(2),s=Math.abs(off/1e3);
-  $('sync').innerHTML=`متزامن مع الخادم بدقة <span class="n">±${e}</span> ثانية. `+(s<=+e?'ساعة جهازك مضبوطة.':`ساعة جهازك ${off<0?'متقدمة':'متأخرة'} <span class="n">${s.toFixed(1)}</span> ثانية.`)
- }catch{off=0;$('sync').textContent='الوقت من ساعة جهازك، ولم يتم التحقق من الخادم.'}
- minute=-1;loop()}
+/* server sync: x-timer (CDN edge clock, sub-second) when present, else the Date header, with or without Age */
+const MODELS=[s=>s.x?[s.x,0]:null,s=>s.d?[s.d,1e3]:null,s=>s.d&&s.a?[s.d+s.a*1e3,2e3]:null];
+const estimate=(L,m)=>{let lo=-1/0,hi=1/0;const seen=new Set();for(const s of L){const v=MODELS[m](s);if(!v)return null;lo=Math.max(lo,v[0]-s.t1);hi=Math.min(hi,v[0]+v[1]-s.t0);seen.add(v[0])}return lo>hi+80||seen.size<2?null:{off:(lo+hi)/2,e:Math.max(10,Math.abs(hi-lo)/2)}};
+let syncing=false;
+async function sync(){if(syncing)return;syncing=true;$('sync').textContent='جارٍ ضبط الوقت مع الخادم';const L=[];let best=null;
+ for(let i=0;i<10;i++){
+  try{const t0=Date.now(),p0=performance.now(),r=await fetch('ping.txt?x='+t0+i,{method:'HEAD',cache:'no-store'}),t1=t0+performance.now()-p0,h=k=>r.headers.get(k)||'',x=/S(\d{10}\.\d+)/.exec(h('x-timer'));
+   if(!h('date')&&!x)break;L.push({t0,t1,x:x?x[1]*1e3:0,d:Date.parse(h('date'))||0,a:+h('age')||0})}catch{if(i-L.length>1)break}
+  best=null;for(let m=0;m<3&&!best;m++)best=estimate(L,m);
+  if(best&&L.length>2&&best.e<60||best&&L.length>4&&L[0].x)break;
+  const s=L[L.length-1],w=s&&!s.x?(best?(2e3-((Date.now()+best.off)%1e3)-(s.t1-s.t0)/2)%1e3:370):150;await new Promise(f=>setTimeout(f,w))}
+ if(best){off=best.off;const e=Math.max(.01,best.e/1e3),s=Math.abs(off/1e3);$('sync').innerHTML=`متزامن مع الخادم بدقة <span class="n">±${e.toFixed(2)}</span> ثانية. `+(s<=e+.05?'ساعة جهازك مضبوطة.':`ساعة جهازك ${off<0?'متقدمة':'متأخرة'} <span class="n">${s.toFixed(1)}</span> ثانية.`)}
+ else{off=0;$('sync').textContent='الوقت من ساعة جهازك، ولم يتم التحقق من الخادم.'}
+ syncing=false;minute=-1;loop()}
 
 /* clock view */
 let minute=-1,sd,sdk='',dk='',dv,editing=false;
