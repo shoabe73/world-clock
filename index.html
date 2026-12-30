@@ -14,6 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font,"R
 .w{max-width:960px;margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
 h1,h2{font-weight:600;line-height:1.2;margin:0}h1{font-size:32px}h2{font-size:21px}p{margin:0}small{font-size:13px}
 button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:6px 14px}
+input[type=date],input[type=datetime-local]{direction:ltr}
 button{cursor:pointer;background:var(--fill);border-color:transparent}button.on,button.go{background:var(--ink);color:var(--bg)}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}.n{direction:ltr;unicode-bidi:isolate}
@@ -90,19 +91,19 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
 
 <main id="v-calc" class="view" hidden>
 <style>
-#v-calc section{margin-top:28px}#v-calc h1+section{margin-top:18px}.dt{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:10px}.dt input{width:100%;padding-inline:8px;-webkit-appearance:none;appearance:none;text-align:start}
+#v-calc section{margin-top:28px}#v-calc h1+section{margin-top:18px}.dt{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:10px}.dt input{width:100%;padding-inline:8px;-webkit-appearance:none;appearance:none;text-align:center}.rd{margin:4px 34px 0 0;font-size:15px;color:var(--soft)}
 .out2{background:var(--fill);border-radius:12px;padding:16px;margin-top:14px}.out2 strong{display:block;font-size:22px;font-weight:600;line-height:1.4}.out2 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:12px;margin:14px 0 0}.out2 dt{font-size:13px;color:var(--soft)}.out2 dd{margin:0;font-size:17px;font-weight:500}
 #per{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}#per label{font-size:14px;color:var(--soft)}#per input{width:100%;text-align:center;color:var(--ink)}#v-calc input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--ink)}
 </style>
 <div class="w"><h1>حاسبة التاريخ والوقت</h1>
 <section><h2>المدة بين تاريخين</h2>
-<div class="dt"><label for="ca">من</label><input type="datetime-local" id="ca" step="1"><button data-now="ca">الآن</button></div>
-<div class="dt"><label for="cb">إلى</label><input type="datetime-local" id="cb" step="1"><button data-now="cb">الآن</button></div>
+<div class="dt"><label for="ca">من</label><input type="datetime-local" id="ca" step="1"><button data-now="ca">الآن</button></div><p class="rd" id="ca-t"></p>
+<div class="dt"><label for="cb">إلى</label><input type="datetime-local" id="cb" step="1"><button data-now="cb">الآن</button></div><p class="rd" id="cb-t"></p>
 <div class="row" style="margin-top:12px"><button id="cswap">تبديل</button><label class="row" style="min-height:44px"><input type="checkbox" id="cinc">احسب اليوم الأخير</label></div>
 <div class="row" style="margin-top:8px"><label for="cwe">العطلة</label><select id="cwe"><option value="56">الجمعة والسبت</option><option value="60">السبت والأحد</option><option value="5">الجمعة فقط</option><option value="0">الأحد فقط</option></select></div>
 <div class="out2" id="cr1" aria-live="polite"></div></section>
 <section><h2>تاريخ بعد أو قبل مدة</h2>
-<div class="dt"><label for="cs">من</label><input type="datetime-local" id="cs" step="1"><button data-now="cs">الآن</button></div>
+<div class="dt"><label for="cs">من</label><input type="datetime-local" id="cs" step="1"><button data-now="cs">الآن</button></div><p class="rd" id="cs-t"></p>
 <div class="row" style="margin-top:12px"><button data-sg="1">بعد</button><button data-sg="-1">قبل</button></div>
 <div id="per"></div>
 <div class="row" style="margin-top:12px"><button id="cz">تصفير المدة</button></div>
@@ -378,7 +379,7 @@ const iso=t=>new Date(t).toISOString().slice(0,19),un=v=>v?Date.parse(v+(v.lengt
 const span=(a,b)=>{let n=Math.max(0,(new Date(b).getUTCFullYear()-new Date(a).getUTCFullYear())*12+new Date(b).getUTCMonth()-new Date(a).getUTCMonth());while(n>0&&addM(a,n)>b)n--;let q=Math.floor((b-addM(a,n))/1e3);return{y:Math.floor(n/12),m:n%12,d:Math.floor(q/86400),h:Math.floor(q/3600)%24,n:Math.floor(q/60)%60,s:q%60}};
 const full=t=>fd(t,LONG)+'، '+hm('UTC',t);
 function calc(){if(!S.calc){const t=wallNow();S.calc={a:iso(Math.floor(t/DAY)*DAY),b:iso(Date.UTC(new Date(t).getUTCFullYear()+1,0,1)),s:iso(t),sg:1,inc:false,we:'56',p:{d:30}}}
- const K=S.calc;for(const[i,k]of[['ca','a'],['cb','b'],['cs','s']])if(un($(i).value)!==un(K[k]))$(i).value=K[k];$('cinc').checked=K.inc;$('cwe').value=K.we;
+ const K=S.calc;for(const[i,k]of[['ca','a'],['cb','b'],['cs','s']])if(un($(i).value)!==un(K[k]))$(i).value=K[k];for(const[i,k]of[['ca','a'],['cb','b'],['cs','s']]){const t=un(K[k]);$(i+'-t').textContent=isNaN(t)?'':full(t)}$('cinc').checked=K.inc;$('cwe').value=K.we;
  if(!$('per').firstChild)$('per').innerHTML=PU.map(([k,n])=>`<label>${n}<input id="p-${k}" type="number" inputmode="numeric" min="0" max="99999" placeholder="0" value="${+K.p[k]||''}"></label>`).join('');
  for(const b of document.querySelectorAll('[data-sg]')){const on=+b.dataset.sg===K.sg;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
  let a=un(K.a),b=un(K.b);if(isNaN(a)||isNaN(b))$('cr1').textContent='حدد التاريخين.';else{const neg=b<a;if(neg)[a,b]=[b,a];if(K.inc)b+=DAY;const o=span(a,b),T=Math.floor((b-a)/1e3),D=Math.floor(T/86400);
