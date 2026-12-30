@@ -54,7 +54,7 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
 <section><div class="w row sp"><h2>مدن العالم</h2><div class="row"><button id="edit">تعديل</button><button id="add" class="go">إضافة مدينة</button></div></div>
 <ul id="cities"></ul></section>
 <section class="w" style="margin-top:32px"><h2>مراحل الشفق اليوم</h2><p style="color:var(--soft)">الدرجة هي نزول الشمس تحت الأفق. اسحب الشمس على المنحنى لتشوف لون السماء في كل مرحلة.</p><ul id="tw"></ul></section>
-<footer dir="ltr">Designed by Dr. Wael Shoabe • Built with Claude</footer>
+<footer dir="ltr">Designed by Dr. Wael Shoabe • Built with Claude<br><a href="https://time.now" target="_blank" rel="noopener" style="color:inherit;display:inline-block;padding:8px">World Time API by Time.Now</a></footer>
 </main>
 
 <main id="v-cmp" class="view" hidden>
@@ -271,8 +271,8 @@ const dst=(tz,t)=>{const o=offs(tz,t);for(let i=1;i<370;i++)if(offs(tz,t+i*DAY)!
 /* server sync: x-timer (CDN edge clock, sub-second) when present, else the Date header, with or without Age */
 const MODELS=[s=>s.x?[s.x,0]:null,s=>s.d?[s.d,1e3]:null,s=>s.d&&s.a?[s.d+s.a*1e3,2e3]:null];
 const estimate=(L,m)=>{let lo=-1/0,hi=1/0;const seen=new Set();for(const s of L){const v=MODELS[m](s);if(!v)return null;lo=Math.max(lo,v[0]-s.t1);hi=Math.min(hi,v[0]+v[1]-s.t0);seen.add(v[0])}return lo>hi+80||seen.size<2?null:{off:(lo+hi)/2,e:Math.max(10,Math.abs(hi-lo)/2)}};
-/* second source: Cloudflare's public trace page gives its edge clock in milliseconds */
-async function second2(){let lo=-1/0,hi=1/0,n=0;for(const host of['www.cloudflare.com','one.one.one.one']){try{for(let i=0;i<5;i++){const t0=Date.now(),p0=performance.now(),r=await fetch(`https://${host}/cdn-cgi/trace?x=${t0}${i}`,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4000)}),t1=t0+performance.now()-p0,x=/^ts=(\d{10}\.\d+)/m.exec(await r.text());if(!x)throw 0;lo=Math.max(lo,x[1]*1e3-t1);hi=Math.min(hi,x[1]*1e3-t0);n++}}catch{}if(n>1)break;lo=-1/0;hi=1/0;n=0}
+/* second source: World Time API by Time.Now, UTC with fractions of a second */
+async function second2(){let lo=-1/0,hi=1/0,n=0;for(let i=0;i<4;i++){try{const t0=Date.now(),p0=performance.now(),r=await fetch('https://time.now/developer/api/timezone/Etc/UTC',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(5000)}),t1=t0+performance.now()-p0,v=Date.parse((await r.json()).utc_datetime);if(!v)break;lo=Math.max(lo,v-t1);hi=Math.min(hi,v-t0);n++}catch{break}}
  return n>1&&lo<=hi+80?{off:(lo+hi)/2,e:Math.max(10,Math.abs(hi-lo)/2)}:null}
 let syncing=false;
 async function sync(){if(syncing)return;syncing=true;$('src2t').textContent='';const other=second2().catch(()=>null);$('sync').textContent='جارٍ ضبط الوقت مع الخادم';const L=[];let best=null;
@@ -282,7 +282,7 @@ async function sync(){if(syncing)return;syncing=true;$('src2t').textContent='';c
   best=null;for(let m=0;m<3&&!best;m++)best=estimate(L,m);
   if(best&&L.length>2&&best.e<60||best&&L.length>4&&L[0].x)break;
   const s=L[L.length-1],w=s&&!s.x?(best?(2e3-((Date.now()+best.off)%1e3)-(s.t1-s.t0)/2)%1e3:370):150;await new Promise(f=>setTimeout(f,w))}
- const B=await other;let who='الخادم';if(!best&&B){best=B;who='Cloudflare'}else if(best&&B){const g=Math.abs(best.off-B.off),ok=g<=best.e+B.e+50;$('src2t').innerHTML=`Cloudflare ${ok?'متفق':'مختلف'}، الفرق <span class="n">${(g/1e3).toFixed(2)}</span> ثانية.`}
+ const B=await other;let who='الخادم';if(!best&&B){best=B;who='Time.Now'}else if(best&&B){const g=Math.abs(best.off-B.off),ok=g<=best.e+B.e+50;$('src2t').innerHTML=`Time.Now ${ok?'متفق':'مختلف'}، الفرق <span class="n">${(g/1e3).toFixed(2)}</span> ثانية.`}
  if(best){off=best.off;const e=Math.max(.01,best.e/1e3),s=Math.abs(off/1e3);$('sync').innerHTML=`متزامن مع ${who} بدقة <span class="n">±${e.toFixed(2)}</span> ثانية. `+(s<=e+.05?'ساعة جهازك مضبوطة.':`ساعة جهازك ${off<0?'متقدمة':'متأخرة'} <span class="n">${s.toFixed(1)}</span> ثانية.`)}
  else{off=0;$('sync').textContent='الوقت من ساعة جهازك، ولم يتم التحقق من الخادم.'}
  syncing=false;minute=-1;loop()}

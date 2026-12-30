@@ -25,7 +25,7 @@ python3 -m http.server 8000
 - `index.html`: التطبيق كاملًا.
 - `icon.svg` وملفات PNG و`manifest.json`: الأيقونة والاسم عند الإضافة إلى Home Screen.
 - `ping.txt`: ملف صغير يطلبه التطبيق ليقرأ وقت الخادم من `Date` header. لو فشل الطلب يستخدم ساعة الجهاز.
-- المصدر الثاني للوقت: صفحة `cdn-cgi/trace` العامة من Cloudflare، للمقارنة أو كبديل لو فشل الأول.
+- المصدر الثاني للوقت: [World Time API by Time.Now](https://time.now)، للمقارنة أو كبديل لو فشل الأول.
 
 الخط Readex Pro يُحمَّل من Google Fonts. المدن والمواعيد تُحفظ في `localStorage` على الجهاز نفسه.
 
