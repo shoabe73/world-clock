@@ -4,7 +4,7 @@
 <title>World Clock</title>
 <meta name="apple-mobile-web-app-title" content="World Clock">
 <link rel="icon" href="icon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><link rel="manifest" href="manifest.json?v=2">
-<meta name="claude:search" content="Arabic world clock app. It shows the exact time in a chosen city over a sky coloured by the real sun position, with sunrise, sunset, week number, Hijri date and Unix time. People pin cities, compare time zones to find a good call time, and use a timer, stopwatch, countdown and calendar. Similar to a world clock or time zone converter.">
+<meta name="claude:search" content="Arabic world clock app. It shows the exact time in a chosen city over a sky coloured by the real sun position, with sunrise, sunset, week number, Hijri date and Unix time. People pin cities, compare time zones to find a good call time, and use a timer, stopwatch, countdown, calendar and date calculator. Similar to a world clock or time zone converter.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@200..700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1030);--ink:light-dark(#08233d,#eef3ff);--soft:light-dark(#4a6076,#aab6da);--fill:light-dark(#e6f3fc,#1a2250);--line:light-dark(#c5dcec,#303a72);--sun:#ffcb2e;--err:light-dark(#b3261e,#ffb0a5)}
@@ -88,6 +88,27 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
 <section><h2>عد تنازلي لموعد</h2><form id="ef" class="row" style="margin-top:12px"><input id="en" placeholder="اسم الموعد" aria-label="اسم الموعد" maxlength="60" style="flex:1 1 180px"><input id="ed" type="datetime-local" aria-label="تاريخ ووقت الموعد" style="flex:1 1 180px"><button class="go">إضافة</button></form><p id="em" role="status" style="color:var(--err)"></p><ul id="evs"></ul></section></div>
 </main>
 
+<main id="v-calc" class="view" hidden>
+<style>
+#v-calc section{margin-top:28px}#v-calc h1+section{margin-top:18px}.dt{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:10px}.dt input{width:100%;padding-inline:8px;-webkit-appearance:none;appearance:none;text-align:start}
+.out2{background:var(--fill);border-radius:12px;padding:16px;margin-top:14px}.out2 strong{display:block;font-size:22px;font-weight:600;line-height:1.4}.out2 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:12px;margin:14px 0 0}.out2 dt{font-size:13px;color:var(--soft)}.out2 dd{margin:0;font-size:17px;font-weight:500}
+#per{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}#per label{font-size:14px;color:var(--soft)}#per input{width:100%;text-align:center;color:var(--ink)}#v-calc input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--ink)}
+</style>
+<div class="w"><h1>حاسبة التاريخ والوقت</h1>
+<section><h2>المدة بين تاريخين</h2>
+<div class="dt"><label for="ca">من</label><input type="datetime-local" id="ca" step="1"><button data-now="ca">الآن</button></div>
+<div class="dt"><label for="cb">إلى</label><input type="datetime-local" id="cb" step="1"><button data-now="cb">الآن</button></div>
+<div class="row" style="margin-top:12px"><button id="cswap">تبديل</button><label class="row" style="min-height:44px"><input type="checkbox" id="cinc">احسب اليوم الأخير</label></div>
+<div class="row" style="margin-top:8px"><label for="cwe">العطلة</label><select id="cwe"><option value="56">الجمعة والسبت</option><option value="60">السبت والأحد</option><option value="5">الجمعة فقط</option><option value="0">الأحد فقط</option></select></div>
+<div class="out2" id="cr1" aria-live="polite"></div></section>
+<section><h2>تاريخ بعد أو قبل مدة</h2>
+<div class="dt"><label for="cs">من</label><input type="datetime-local" id="cs" step="1"><button data-now="cs">الآن</button></div>
+<div class="row" style="margin-top:12px"><button data-sg="1">بعد</button><button data-sg="-1">قبل</button></div>
+<div id="per"></div>
+<div class="row" style="margin-top:12px"><button id="cz">تصفير المدة</button></div>
+<div class="out2" id="cr2" aria-live="polite"></div></section></div>
+</main>
+
 <main id="v-cal" class="view" hidden>
 <style>
 #cal{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:14px}#cal th{font-size:13px;font-weight:500;color:var(--soft);padding:6px 0}#cal td{padding:2px;text-align:center}
@@ -107,7 +128,7 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);width:m
 #res{overflow-y:auto;flex:1;list-style:none;margin:0;padding:0}#res button{width:100%;display:flex;justify-content:space-between;gap:10px;background:none;border-radius:0;border-bottom:1px solid var(--line);text-align:start;padding:10px 4px}
 #toast{position:fixed;inset:auto 16px calc(84px + env(safe-area-inset-bottom,0px));margin:auto;max-width:420px;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 16px;z-index:4}#toast button{background:none;color:inherit;text-decoration:underline}
 </style>
-<nav id="nav" aria-label="الأقسام"><button data-v="clock">الساعة</button><button data-v="cmp">المقارنة</button><button data-v="tim">المؤقت</button><button data-v="cal">التقويم</button></nav>
+<nav id="nav" aria-label="الأقسام"><button data-v="clock">الساعة</button><button data-v="cmp">المقارنة</button><button data-v="tim">المؤقت</button><button data-v="calc">الحاسبة</button><button data-v="cal">التقويم</button></nav>
 <dialog id="dlg" aria-labelledby="dt"><div class="row sp"><h2 id="dt"></h2><button id="dx">إغلاق</button></div><input id="q" type="search" placeholder="ابحث بالعربي أو English" aria-label="ابحث عن مدينة"><ul id="res"></ul></dialog>
 <div id="toast" class="row sp" role="status" hidden><span></span><button>تراجع</button></div>
 
@@ -289,7 +310,7 @@ function home(){const m=by(S.main),t=view(),d=dayNo(m.tz,t),k=m.id+d;if(k!==sdk)
  const tm=v=>v?hm(m.tz,v):'لا يحدث';$('tw').innerHTML='<li><span>المرحلة</span><span>الصبح</span><span>المساء</span></li>'+[['الشروق والغروب',0],['الشفق المدني 6°',1],['الشفق البحري 12°',2],['الشفق الفلكي 18°',3]].map(([n,i])=>`<li><span>${n}</span><strong>${tm(sd.tw[i][0])}</strong><strong>${tm(sd.tw[i][1])}</strong></li>`).join('');arc()}
 function arc(){const w=$('arc').clientWidth;if(!w||!sd)return;const m=by(S.main),t=view(),H=125,X=v=>(v-sd.a)/(sd.b-sd.a)*w,Y=a=>H-a*(a>0?1.2:.55),q=[];for(let i=0;i<=96;i++){const v=sd.a+(sd.b-sd.a)*i/96;q.push(X(v).toFixed(1)+' '+Y(alt(v,m.la,m.lo)).toFixed(1))}
  const a=alt(t,m.la,m.lo),x=Math.min(w-26,Math.max(26,X(t))),y=Y(a),lab=(v,s,d)=>v?`<circle cx="${X(v)}" cy="${H}" r="4" fill="var(--ink)"/><text text-anchor="${d>0?'start':'end'}" x="${X(v)+10*d}" y="${H+22}">${s}</text><text text-anchor="${d>0?'start':'end'}" x="${X(v)+10*d}" y="${H+41}" style="font-size:16px;font-weight:600">${hm(m.tz,v)}</text>`:'',ok=sd.rise<sd.set;
- $('arc').innerHTML=`<g style="direction:ltr">${a>-.8?`<circle cx="${x}" cy="${y}" r="38" fill="var(--sun)" opacity=".3"/><circle cx="${x}" cy="${y}" r="21" fill="var(--sun)"/>`:''}<rect y="${H}" width="${w}" height="80" fill="var(--bg)"/><clipPath id="ca"><rect width="${w}" height="${H}"/></clipPath><clipPath id="cb"><rect y="${H}" width="${w}" height="80"/></clipPath>${[['ca','currentColor'],['cb','var(--soft)']].map(([i,c])=>`<path clip-path="url(#${i})" d="M${q.join('L')}" fill="none" stroke="${c}" stroke-opacity=".7" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>`).join('')}${sd.tw.slice(1).flat().filter(Boolean).map(v=>`<circle cx="${X(v)}" cy="${Y(alt(v,m.la,m.lo))}" r="3" fill="var(--ink)"/>`).join('')}${a>-.8?'':`<circle cx="${x}" cy="${y}" r="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`}${ok||!sd.set?lab(sd.rise,'الشروق',1):lab(sd.rise,'الشروق',-1)}${ok||!sd.rise?lab(sd.set,'الغروب',-1):lab(sd.set,'الغروب',1)}</g>`;
+ $('arc').innerHTML=`<g style="direction:ltr">${a>-.8?`<circle cx="${x}" cy="${y}" r="38" fill="var(--sun)" opacity=".3"/><circle cx="${x}" cy="${y}" r="21" fill="var(--sun)"/>`:''}<rect y="${H}" width="${w}" height="80" fill="var(--bg)"/><clipPath id="clipA"><rect width="${w}" height="${H}"/></clipPath><clipPath id="clipB"><rect y="${H}" width="${w}" height="80"/></clipPath>${[['clipA','currentColor'],['clipB','var(--soft)']].map(([i,c])=>`<path clip-path="url(#${i})" d="M${q.join('L')}" fill="none" stroke="${c}" stroke-opacity=".7" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>`).join('')}${sd.tw.slice(1).flat().filter(Boolean).map(v=>`<circle cx="${X(v)}" cy="${Y(alt(v,m.la,m.lo))}" r="3" fill="var(--ink)"/>`).join('')}${a>-.8?'':`<circle cx="${x}" cy="${y}" r="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`}${ok||!sd.set?lab(sd.rise,'الشروق',1):lab(sd.rise,'الشروق',-1)}${ok||!sd.rise?lab(sd.set,'الغروب',-1):lab(sd.set,'الغروب',1)}</g>`;
  $('stars').innerHTML=(pv?pv==='night':a<-6)?Array.from({length:46},(_,i)=>`<circle cx="${(i*61.8)%100}%" cy="${(i*37.3+i*i*3.1)%100}%" r="${i%7?.9:1.8}" fill="#fff" opacity="${((.35+(i%5)*.12)*(pv?1:Math.min(1,(-6-a)/8))).toFixed(2)}"/>`).join(''):''}
 /* drag the sun: preview any time of today, then glide back to now */
 let glide=0,rq=0;const paint=()=>{rq=0;const m=by(S.main),t=view();second();home();$('sync').hidden=sim!=null;$('simt').hidden=sim==null;const o=parts(m.tz,t);$('arc').setAttribute('aria-valuenow',o.hour*60+o.minute);$('arc').setAttribute('aria-valuetext',hm(m.tz,t)+'، '+phase(alt(t,m.la,m.lo),o.hour<12));
@@ -349,6 +370,26 @@ function cal(){const td=dayNo(by(S.main).tz,now());if(sel==null){sel=td;const d=
 $('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(b){sel=+b.dataset.d;cal();document.querySelector(`[data-d="${sel}"]`)?.focus()}};
 const mv=n=>{const d=new Date(Date.UTC(cy,cm+n,1));cy=d.getUTCFullYear();cm=d.getUTCMonth();cal()};$('mp').onclick=()=>mv(-1);$('mn').onclick=()=>mv(1);$('m0').onclick=()=>{sel=null;cal()};$('ws').onchange=e=>{S.ws=+e.target.value;save();cal()};
 
+/* date and time calculator: plain calendar arithmetic on wall-clock times */
+const PU=[['y','سنوات'],['m','شهور'],['w','أسابيع'],['d','أيام'],['h','ساعات'],['n','دقائق']],NM={y:['سنة','سنتان','سنوات','سنة'],m:['شهر','شهران','شهور','شهر'],w:['أسبوع','أسبوعان','أسابيع','أسبوع'],d:['يوم','يومان','أيام','يوم'],h:['ساعة','ساعتان','ساعات','ساعة'],n:['دقيقة','دقيقتان','دقائق','دقيقة'],s:['ثانية','ثانيتان','ثوانٍ','ثانية']};
+const nf=n=>n.toLocaleString('en-US'),cnt=(n,k)=>{const u=NM[k],q=n%100;return n===1?u[0]+(k==='m'||k==='w'||k==='d'?' واحد':' واحدة'):n===2?u[1]:nf(n)+' '+(q>2&&q<11?u[2]:u[3])};
+const addM=(t,n)=>{const d=new Date(t),z=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1),l=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n+1,0)).getUTCDate();return z+(Math.min(d.getUTCDate(),l)-1)*DAY+((t%DAY)+DAY)%DAY};
+const iso=t=>new Date(t).toISOString().slice(0,19),un=v=>v?Date.parse(v+(v.length===16?':00':'')+'Z'):NaN,wallNow=()=>{const w=wall(by(S.main).tz,now());return Math.floor(w/6e4)*6e4};
+const span=(a,b)=>{let n=Math.max(0,(new Date(b).getUTCFullYear()-new Date(a).getUTCFullYear())*12+new Date(b).getUTCMonth()-new Date(a).getUTCMonth());while(n>0&&addM(a,n)>b)n--;let q=Math.floor((b-addM(a,n))/1e3);return{y:Math.floor(n/12),m:n%12,d:Math.floor(q/86400),h:Math.floor(q/3600)%24,n:Math.floor(q/60)%60,s:q%60}};
+const full=t=>fd(t,LONG)+'، '+hm('UTC',t);
+function calc(){if(!S.calc){const t=wallNow();S.calc={a:iso(Math.floor(t/DAY)*DAY),b:iso(Date.UTC(new Date(t).getUTCFullYear()+1,0,1)),s:iso(t),sg:1,inc:false,we:'56',p:{d:30}}}
+ const K=S.calc;for(const[i,k]of[['ca','a'],['cb','b'],['cs','s']])if(un($(i).value)!==un(K[k]))$(i).value=K[k];$('cinc').checked=K.inc;$('cwe').value=K.we;
+ if(!$('per').firstChild)$('per').innerHTML=PU.map(([k,n])=>`<label>${n}<input id="p-${k}" type="number" inputmode="numeric" min="0" max="99999" placeholder="0" value="${+K.p[k]||''}"></label>`).join('');
+ for(const b of document.querySelectorAll('[data-sg]')){const on=+b.dataset.sg===K.sg;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+ let a=un(K.a),b=un(K.b);if(isNaN(a)||isNaN(b))$('cr1').textContent='حدد التاريخين.';else{const neg=b<a;if(neg)[a,b]=[b,a];if(K.inc)b+=DAY;const o=span(a,b),T=Math.floor((b-a)/1e3),D=Math.floor(T/86400);
+  const words=Object.keys(o).filter(k=>o[k]).map(k=>cnt(o[k],k)).join(' و')||'نفس الوقت',n0=Math.floor(a/DAY),n1=n0+Math.floor(b/DAY)-n0,off7=[...K.we].map(Number);let wd=Math.floor((n1-n0)/7)*(7-off7.length);for(let i=n1-(n1-n0)%7;i<n1;i++)if(!off7.includes(((i+4)%7+7)%7))wd++;
+  $('cr1').innerHTML=`<strong>${words}</strong>${neg?'<span>تاريخ «إلى» يسبق تاريخ «من».</span>':''}<dl>${[['بالأيام',nf(D)],['بالأسابيع',nf(Math.floor(D/7))+(D%7?' و'+cnt(D%7,'d'):'')],['أيام العمل',nf(wd)],['بالساعات',nf(Math.floor(T/3600))],['بالدقائق',nf(Math.floor(T/60))],['بالثواني',nf(T)]].map(([x,y])=>`<div><dt>${x}</dt><dd>${y}</dd></div>`).join('')}</dl>`}
+ const st=un(K.s),p=k=>Math.min(99999,Math.max(0,Math.floor(+K.p[k]||0)))*K.sg;if(isNaN(st))$('cr2').textContent='حدد تاريخ البداية.';else{const e=addM(st,p('y')*12+p('m'))+(p('w')*7+p('d'))*DAY+p('h')*36e5+p('n')*6e4,yy=new Date(e).getUTCFullYear();
+  if(!(yy>0&&yy<10000))$('cr2').textContent='المدة أكبر من المدى المتاح.';else{const df=Math.floor(e/DAY)-Math.floor(wallNow()/DAY);$('cr2').innerHTML=`<strong>${full(e)}</strong><span>${fd(e,HL,HJ)}</span><br><span>${df?(df>0?'باقي ':'مضى ')+cnt(Math.abs(df),'d'):'اليوم'}</span>`}}}
+for(const[i,k]of[['ca','a'],['cb','b'],['cs','s']])$(i).oninput=()=>{S.calc[k]=$(i).value;save();calc()};
+$('v-calc').onclick=e=>{const d=e.target.dataset,K=S.calc;if(d.now)K[{ca:'a',cb:'b',cs:'s'}[d.now]]=iso(wallNow());else if(d.sg)K.sg=+d.sg;else if(e.target.id==='cswap')[K.a,K.b]=[K.b,K.a];else if(e.target.id==='cz'){K.p={};for(const[k]of PU)$('p-'+k).value=''}else return;save();calc()};
+$('per').oninput=e=>{S.calc.p[e.target.id.slice(2)]=e.target.value;save();calc()};$('cinc').onchange=e=>{S.calc.inc=e.target.checked;save();calc()};$('cwe').onchange=e=>{S.calc.we=e.target.value;save();calc()};
+
 /* city picker, toast, nav */
 let mode='main',tt;const nz=s=>s.toLowerCase().replace(/[\u064b-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
 const list=()=>{const q=nz($('q').value.trim()),t=now(),r=C.filter(c=>(mode==='main'||!S.pins.includes(c.id))&&nz([c.n,c.c,c.id].join(' ')).includes(q));$('res').innerHTML=r.map(c=>`<li><button data-c="${c.id}"><span>${c.n} <small>${c.c}</small></span><span class="n">${hm(c.tz,t)}</span></button></li>`).join('')||'<li>لا توجد نتيجة. جرّب أقرب مدينة كبيرة في نفس المنطقة الزمنية.</li>'};
@@ -362,7 +403,7 @@ function toast(s,u){const b=$('toast');b.firstChild.textContent=s;b.hidden=false
 $('cities').onclick=e=>{const x=e.target.closest('[data-x]'),c=e.target.closest('[data-c]');if(x){const id=x.dataset.x,i=S.pins.indexOf(id);S.pins.splice(i,1);save();home();toast('تم حذف '+by(id).n,()=>{S.pins.splice(i,0,id);save();home()})}else if(c&&!editing)setMain(c.dataset.c)};
 $('h12').onclick=()=>{S.h12=!S.h12;save();second();home()};$('sync').onclick=sync;
 if(!document.fullscreenEnabled)$('full').hidden=true;$('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('full').hidden=true})};
-function show(v){S.view=v;save();for(const k of['clock','cmp','tim','cal'])$('v-'+k).hidden=k!==v;for(const b of $('nav').children){b.classList.toggle('on',b.dataset.v===v);b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}scrollTo(0,0);if(v==='cmp')cmp();if(v==='cal')cal();if(v==='tim')evs();if(v==='clock')arc()}
+function show(v){S.view=v;save();for(const k of['clock','cmp','tim','calc','cal'])$('v-'+k).hidden=k!==v;for(const b of $('nav').children){b.classList.toggle('on',b.dataset.v===v);b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}scrollTo(0,0);if(v==='cmp')cmp();if(v==='cal')cal();if(v==='calc')calc();if(v==='tim')evs();if(v==='clock')arc()}
 $('nav').onclick=e=>{const v=e.target.dataset.v;if(v)show(v)};
 let lt;function loop(){clearTimeout(lt);second();lt=setTimeout(loop,1002-now()%1e3)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){minute=-1;loop();if(Date.now()-last>6e5){last=Date.now();sync()}}});
