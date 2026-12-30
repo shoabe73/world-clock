@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font,"R
 h1,h2{font-weight:600;line-height:1.2;margin:0}h1{font-size:32px}h2{font-size:21px}p{margin:0}small{font-size:13px}
 button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:6px 14px}
 input[type=date],input[type=datetime-local]{direction:ltr}
-button{cursor:pointer;background:var(--fill);border-color:transparent}button.on,button.go{background:var(--ink);color:var(--bg)}
+button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer;background:var(--fill);border-color:transparent}button.on,button.go{background:var(--ink);color:var(--bg)}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}.n{direction:ltr;unicode-bidi:isolate}
 .view{padding-top:calc(24px + env(safe-area-inset-top,0px))}
@@ -28,11 +28,11 @@ button{cursor:pointer;background:var(--fill);border-color:transparent}button.on,
 #hero{position:relative;padding-top:calc(12px + env(safe-area-inset-top,0px));text-align:center;overflow:hidden}
 #hero{background:linear-gradient(var(--s1,#0a1038),var(--s2,#323a86));color:var(--si,#fff)}
 #hero button{background:#ffffff40;color:inherit}#hero.night button{background:#ffffff26}
-#place{font-size:22px;font-weight:600;margin-top:clamp(14px,4vh,40px);padding-inline:20px}
+#place{font-size:22px;font-weight:600;margin-top:14px;padding-inline:20px}
 #big{direction:ltr;font-weight:300;font-size:min(20vw,168px);line-height:1.15;display:flex;justify-content:center}
 #big b{font-weight:inherit;width:var(--dw,.62em)}#big i{font-style:normal;width:.28em}
 #date{font-size:19px;font-weight:500}#sync{font-size:14px;margin-top:8px}
-#arc{display:block;width:100%;height:200px;margin-top:4px}#arc.kb{outline:3px solid var(--sun);outline-offset:-3px}#arc{outline:none;touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none}#arc text{font-size:13px;fill:var(--ink)}#src2{font-size:14px}#src2 a{color:inherit;display:inline-block;padding:4px 2px}#simt{font-size:16px;font-weight:600;margin-top:6px}#tw{list-style:none;margin:12px 0 0;padding:0}#tw li{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;padding:10px 0;border-top:1px solid var(--line)}#tw li:first-child{border:0;color:var(--soft);font-size:14px}#stars{position:absolute;inset:0;width:100%;height:70%;pointer-events:none}
+#arc{display:block;width:100%;height:200px;margin-top:4px}#arc.kb{outline:3px solid var(--sun);outline-offset:-3px}#arc{outline:none;touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none}#arc text{font-size:13px;fill:var(--ink)}#srcw{position:relative;max-width:440px;margin:12px auto 0}#src{background:#ffffff40;border-radius:14px;padding:10px 8px 2px}.night #src{background:#ffffff1f}#src a{color:inherit;display:inline-block;padding:7px 12px;font-size:14px}#sync{line-height:44px;margin:0!important}#sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;cursor:pointer}#sg div+div{border-inline-start:1px solid #7f8fb866}#sg dt{font-size:13px;line-height:20px}#sg dd{margin:0;font-size:15px;font-weight:600;line-height:24px;white-space:nowrap}@media(max-width:380px){#sg dd{font-size:14px}}#simt{position:absolute;inset:0;display:grid;place-items:center;margin:0!important}#simt{font-size:16px;font-weight:600;margin-top:6px}#tw{list-style:none;margin:12px 0 0;padding:0}#tw li{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;padding:10px 0;border-top:1px solid var(--line)}#tw li:first-child{border:0;color:var(--soft);font-size:14px}#stars{position:absolute;inset:0;width:100%;height:70%;pointer-events:none}
 #facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin:8px 0 32px}#facts dt{font-size:14px;color:var(--soft)}#facts dd{margin:0;font-size:19px;font-weight:500}
 @media(max-width:600px){#facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin:0 0 24px}#facts dt{font-size:13px}#facts dd{font-size:16px;line-height:1.4}#arc{height:192px}}
 </style>
@@ -40,7 +40,7 @@ button{cursor:pointer;background:var(--fill);border-color:transparent}button.on,
 <div class="w" style="position:relative"><div class="row sp"><button id="h12">12 ساعة</button><button id="full">ملء الشاشة</button></div>
 <button id="place" aria-label="تغيير المدينة">الكويت</button>
 <div id="big" role="timer" aria-label="الوقت الآن"></div>
-<p id="date"></p><p id="hij"></p><p id="sync">جارٍ ضبط الوقت مع الخادم</p><p id="src2"><span id="src2t"></span> <a href="https://time.is/" target="_blank" rel="noopener">قارن مع Time.is</a></p><p id="simt" hidden></p></div>
+<p id="date"></p><p id="hij"></p><div id="srcw"><div id="src"><p id="sync">جارٍ ضبط الوقت مع الخادم</p><dl id="sg" hidden></dl><a href="https://time.is/" target="_blank" rel="noopener">قارن مع Time.is</a></div><p id="simt" hidden></p></div></div>
 <svg id="arc" role="slider" tabindex="0" aria-label="اسحب الشمس لمعاينة وقت آخر من اليوم" aria-valuemin="0" aria-valuemax="1439"></svg></section>
 <div class="w"><dl id="facts"></dl></div>
 
@@ -275,16 +275,17 @@ const estimate=(L,m)=>{let lo=-1/0,hi=1/0;const seen=new Set();for(const s of L)
 async function second2(){let lo=-1/0,hi=1/0,n=0;for(let i=0;i<4;i++){try{const t0=Date.now(),p0=performance.now(),r=await fetch('https://time.now/developer/api/timezone/Etc/UTC',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(5000)}),t1=t0+performance.now()-p0,v=Date.parse((await r.json()).utc_datetime);if(!v)break;lo=Math.max(lo,v-t1);hi=Math.min(hi,v-t0);n++}catch{break}}
  return n>1&&lo<=hi+80?{off:(lo+hi)/2,e:Math.max(10,Math.abs(hi-lo)/2)}:null}
 let syncing=false;
-async function sync(){if(syncing)return;syncing=true;$('src2t').textContent='';const other=second2().catch(()=>null);$('sync').textContent='جارٍ ضبط الوقت مع الخادم';const L=[];let best=null;
+async function sync(){if(syncing)return;syncing=true;$('sync').hidden=false;$('sg').hidden=true;const other=second2().catch(()=>null);$('sync').textContent='جارٍ ضبط الوقت مع الخادم';const L=[];let best=null;
  for(let i=0;i<10;i++){
   try{const t0=Date.now(),p0=performance.now(),r=await fetch('ping.txt?x='+t0+i,{method:'HEAD',cache:'no-store'}),t1=t0+performance.now()-p0,h=k=>r.headers.get(k)||'',x=/S(\d{10}\.\d+)/.exec(h('x-timer'));
    if(!h('date')&&!x)break;L.push({t0,t1,x:x?x[1]*1e3:0,d:Date.parse(h('date'))||0,a:+h('age')||0})}catch{if(i-L.length>1)break}
   best=null;for(let m=0;m<3&&!best;m++)best=estimate(L,m);
   if(best&&L.length>2&&best.e<60||best&&L.length>4&&L[0].x)break;
   const s=L[L.length-1],w=s&&!s.x?(best?(2e3-((Date.now()+best.off)%1e3)-(s.t1-s.t0)/2)%1e3:370):150;await new Promise(f=>setTimeout(f,w))}
- const B=await other;let who='الخادم';if(!best&&B){best=B;who='Time.Now'}else if(best&&B){const g=Math.abs(best.off-B.off),ok=g<=best.e+B.e+50;$('src2t').innerHTML=`Time.Now ${ok?'متفق':'مختلف'}، الفرق <span class="n">${(g/1e3).toFixed(2)}</span> ثانية.`}
- if(best){off=best.off;const e=Math.max(.01,best.e/1e3),s=Math.abs(off/1e3);$('sync').innerHTML=`متزامن مع ${who} بدقة <span class="n">±${e.toFixed(2)}</span> ثانية. `+(s<=e+.05?'ساعة جهازك مضبوطة.':`ساعة جهازك ${off<0?'متقدمة':'متأخرة'} <span class="n">${s.toFixed(1)}</span> ثانية.`)}
- else{off=0;$('sync').textContent='الوقت من ساعة جهازك، ولم يتم التحقق من الخادم.'}
+ const B=await other;let who='الخادم';if(!best&&B){best=B;who='Time.Now'}
+ if(best){off=best.off;const e=Math.max(.01,best.e/1e3),v=Math.abs(off/1e3),sec=(n,k)=>`<span class="n">${n.toFixed(k)}</span> ث`,main=who==='الخادم',g=B&&main?Math.abs(best.off-B.off):0,ok=main&&B&&g<=best.e+B.e+50;
+  $('sg').innerHTML=[['دقة الضبط',`<span class="n">±${e.toFixed(2)}</span> ث`],['ساعة جهازك',v<=e+.05?'مضبوطة':(off<0?'متقدمة ':'متأخرة ')+sec(v,1)],main?['Time.Now',B?(ok?'متفق ':'مختلف ')+sec(g/1e3,2):'لم يرد']:['خادم GitHub','لم يرد']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');$('sync').hidden=true;$('sg').hidden=false}
+ else{off=0;$('sync').textContent='الوقت من ساعة جهازك، بدون ضبط'}
  syncing=false;minute=-1;loop()}
 
 /* sky palettes */
@@ -318,7 +319,7 @@ function arc(){const w=$('arc').clientWidth;if(!w||!sd)return;const m=by(S.main)
  $('arc').innerHTML=`<g style="direction:ltr">${a>-.8?`<circle cx="${x}" cy="${y}" r="38" fill="var(--sun)" opacity=".3"/><circle cx="${x}" cy="${y}" r="21" fill="var(--sun)"/>`:''}<rect y="${H}" width="${w}" height="80" fill="var(--bg)"/><clipPath id="clipA"><rect width="${w}" height="${H}"/></clipPath><clipPath id="clipB"><rect y="${H}" width="${w}" height="80"/></clipPath>${[['clipA','currentColor'],['clipB','var(--soft)']].map(([i,c])=>`<path clip-path="url(#${i})" d="M${q.join('L')}" fill="none" stroke="${c}" stroke-opacity=".7" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>`).join('')}${sd.tw.slice(1).flat().filter(Boolean).map(v=>`<circle cx="${X(v)}" cy="${Y(alt(v,m.la,m.lo))}" r="3" fill="var(--ink)"/>`).join('')}${a>-.8?'':`<circle cx="${x}" cy="${y}" r="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`}${ok||!sd.set?lab(sd.rise,'الشروق',1):lab(sd.rise,'الشروق',-1)}${ok||!sd.rise?lab(sd.set,'الغروب',-1):lab(sd.set,'الغروب',1)}</g>`;
  $('stars').innerHTML=(pv?pv==='night':a<-6)?Array.from({length:46},(_,i)=>`<circle cx="${(i*61.8)%100}%" cy="${(i*37.3+i*i*3.1)%100}%" r="${i%7?.9:1.8}" fill="#fff" opacity="${((.35+(i%5)*.12)*(pv?1:Math.min(1,(-6-a)/8))).toFixed(2)}"/>`).join(''):''}
 /* drag the sun: preview any time of today, then glide back to now */
-let glide=0,rq=0;const paint=()=>{rq=0;const m=by(S.main),t=view();second();home();$('sync').hidden=$('src2').hidden=sim!=null;$('simt').hidden=sim==null;const o=parts(m.tz,t);$('arc').setAttribute('aria-valuenow',o.hour*60+o.minute);$('arc').setAttribute('aria-valuetext',hm(m.tz,t)+'، '+phase(alt(t,m.la,m.lo),o.hour<12));
+let glide=0,rq=0;const paint=()=>{rq=0;const m=by(S.main),t=view();second();home();$('src').style.visibility=sim!=null?'hidden':'';$('simt').hidden=sim==null;const o=parts(m.tz,t);$('arc').setAttribute('aria-valuenow',o.hour*60+o.minute);$('arc').setAttribute('aria-valuetext',hm(m.tz,t)+'، '+phase(alt(t,m.la,m.lo),o.hour<12));
  if(sim!=null){const d=Math.round((sim-now())/6e4);$('simt').textContent=phase(alt(t,m.la,m.lo),o.hour<12)+(d?'، '+(d>0?'بعد ':'قبل ')+hours(Math.abs(d)):'، الآن')}};
 const draw=()=>rq||=requestAnimationFrame(paint),setSim=t=>{cancelAnimationFrame(glide);sim=Math.floor(Math.min(sd.b-6e4,Math.max(sd.a,t))/6e4)*6e4;draw()};
 const back=()=>{if(sim==null)return;cancelAnimationFrame(glide);const from=sim,t0=performance.now(),ms=matchMedia('(prefers-reduced-motion:reduce)').matches?0:600,step=n=>{const k=ms?Math.min(1,Math.max(0,(n-t0)/ms)):1;if(k<1){sim=from+(now()-from)*(1-(1-k)**3);paint();glide=requestAnimationFrame(step)}else{sim=null;minute=-1;paint()}};glide=requestAnimationFrame(step)};
@@ -406,7 +407,7 @@ $('place').onclick=()=>open('main');$('add').onclick=()=>open('add');
 $('edit').onclick=()=>{editing=!editing;$('edit').textContent=editing?'تم':'تعديل';home()};
 function toast(s,u){const b=$('toast');b.firstChild.textContent=s;b.hidden=false;b.lastChild.onclick=()=>{u();b.hidden=true};clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,5e3)}
 $('cities').onclick=e=>{const x=e.target.closest('[data-x]'),c=e.target.closest('[data-c]');if(x){const id=x.dataset.x,i=S.pins.indexOf(id);S.pins.splice(i,1);save();home();toast('تم حذف '+by(id).n,()=>{S.pins.splice(i,0,id);save();home()})}else if(c&&!editing)setMain(c.dataset.c)};
-$('h12').onclick=()=>{S.h12=!S.h12;save();second();home()};$('sync').onclick=sync;
+$('h12').onclick=()=>{S.h12=!S.h12;save();second();home()};$('sync').onclick=$('sg').onclick=sync;
 if(!document.fullscreenEnabled)$('full').hidden=true;$('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('full').hidden=true})};
 function show(v){S.view=v;save();for(const k of['clock','cmp','tim','calc','cal'])$('v-'+k).hidden=k!==v;for(const b of $('nav').children){b.classList.toggle('on',b.dataset.v===v);b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}scrollTo(0,0);if(v==='cmp')cmp();if(v==='cal')cal();if(v==='calc')calc();if(v==='tim')evs();if(v==='clock')arc()}
 $('nav').onclick=e=>{const v=e.target.dataset.v;if(v)show(v)};
