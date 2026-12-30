@@ -32,7 +32,7 @@ button{cursor:pointer;background:var(--fill);border-color:transparent}button.on,
 #big{direction:ltr;font-weight:300;font-size:min(20vw,168px);line-height:1.15;display:flex;justify-content:center}
 #big b{font-weight:inherit;width:var(--dw,.62em)}#big i{font-style:normal;width:.28em}
 #date{font-size:19px;font-weight:500}#sync{font-size:14px;margin-top:8px}
-#arc{display:block;width:100%;height:200px;margin-top:4px}#arc.kb{outline:3px solid var(--sun);outline-offset:-3px}#arc{outline:none;touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none}#arc text{font-size:13px;fill:var(--ink)}#simt{font-size:16px;font-weight:600;margin-top:6px}#tw{list-style:none;margin:12px 0 0;padding:0}#tw li{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;padding:10px 0;border-top:1px solid var(--line)}#tw li:first-child{border:0;color:var(--soft);font-size:14px}#stars{position:absolute;inset:0;width:100%;height:70%;pointer-events:none}
+#arc{display:block;width:100%;height:200px;margin-top:4px}#arc.kb{outline:3px solid var(--sun);outline-offset:-3px}#arc{outline:none;touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none}#arc text{font-size:13px;fill:var(--ink)}#src2{font-size:14px}#src2 a{color:inherit;display:inline-block;padding:4px 2px}#simt{font-size:16px;font-weight:600;margin-top:6px}#tw{list-style:none;margin:12px 0 0;padding:0}#tw li{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;padding:10px 0;border-top:1px solid var(--line)}#tw li:first-child{border:0;color:var(--soft);font-size:14px}#stars{position:absolute;inset:0;width:100%;height:70%;pointer-events:none}
 #facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin:8px 0 32px}#facts dt{font-size:14px;color:var(--soft)}#facts dd{margin:0;font-size:19px;font-weight:500}
 @media(max-width:600px){#facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin:0 0 24px}#facts dt{font-size:13px}#facts dd{font-size:16px;line-height:1.4}#arc{height:192px}}
 </style>
@@ -40,7 +40,7 @@ button{cursor:pointer;background:var(--fill);border-color:transparent}button.on,
 <div class="w" style="position:relative"><div class="row sp"><button id="h12">12 ساعة</button><button id="full">ملء الشاشة</button></div>
 <button id="place" aria-label="تغيير المدينة">الكويت</button>
 <div id="big" role="timer" aria-label="الوقت الآن"></div>
-<p id="date"></p><p id="hij"></p><p id="sync">جارٍ ضبط الوقت مع الخادم</p><p id="simt" hidden></p></div>
+<p id="date"></p><p id="hij"></p><p id="sync">جارٍ ضبط الوقت مع الخادم</p><p id="src2"><span id="src2t"></span> <a href="https://time.is/" target="_blank" rel="noopener">قارن مع Time.is</a></p><p id="simt" hidden></p></div>
 <svg id="arc" role="slider" tabindex="0" aria-label="اسحب الشمس لمعاينة وقت آخر من اليوم" aria-valuemin="0" aria-valuemax="1439"></svg></section>
 <div class="w"><dl id="facts"></dl></div>
 
@@ -271,15 +271,19 @@ const dst=(tz,t)=>{const o=offs(tz,t);for(let i=1;i<370;i++)if(offs(tz,t+i*DAY)!
 /* server sync: x-timer (CDN edge clock, sub-second) when present, else the Date header, with or without Age */
 const MODELS=[s=>s.x?[s.x,0]:null,s=>s.d?[s.d,1e3]:null,s=>s.d&&s.a?[s.d+s.a*1e3,2e3]:null];
 const estimate=(L,m)=>{let lo=-1/0,hi=1/0;const seen=new Set();for(const s of L){const v=MODELS[m](s);if(!v)return null;lo=Math.max(lo,v[0]-s.t1);hi=Math.min(hi,v[0]+v[1]-s.t0);seen.add(v[0])}return lo>hi+80||seen.size<2?null:{off:(lo+hi)/2,e:Math.max(10,Math.abs(hi-lo)/2)}};
+/* second source: Cloudflare's public trace page gives its edge clock in milliseconds */
+async function second2(){let lo=-1/0,hi=1/0,n=0;for(const host of['www.cloudflare.com','one.one.one.one']){try{for(let i=0;i<5;i++){const t0=Date.now(),p0=performance.now(),r=await fetch(`https://${host}/cdn-cgi/trace?x=${t0}${i}`,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4000)}),t1=t0+performance.now()-p0,x=/^ts=(\d{10}\.\d+)/m.exec(await r.text());if(!x)throw 0;lo=Math.max(lo,x[1]*1e3-t1);hi=Math.min(hi,x[1]*1e3-t0);n++}}catch{}if(n>1)break;lo=-1/0;hi=1/0;n=0}
+ return n>1&&lo<=hi+80?{off:(lo+hi)/2,e:Math.max(10,Math.abs(hi-lo)/2)}:null}
 let syncing=false;
-async function sync(){if(syncing)return;syncing=true;$('sync').textContent='جارٍ ضبط الوقت مع الخادم';const L=[];let best=null;
+async function sync(){if(syncing)return;syncing=true;$('src2t').textContent='';const other=second2().catch(()=>null);$('sync').textContent='جارٍ ضبط الوقت مع الخادم';const L=[];let best=null;
  for(let i=0;i<10;i++){
   try{const t0=Date.now(),p0=performance.now(),r=await fetch('ping.txt?x='+t0+i,{method:'HEAD',cache:'no-store'}),t1=t0+performance.now()-p0,h=k=>r.headers.get(k)||'',x=/S(\d{10}\.\d+)/.exec(h('x-timer'));
    if(!h('date')&&!x)break;L.push({t0,t1,x:x?x[1]*1e3:0,d:Date.parse(h('date'))||0,a:+h('age')||0})}catch{if(i-L.length>1)break}
   best=null;for(let m=0;m<3&&!best;m++)best=estimate(L,m);
   if(best&&L.length>2&&best.e<60||best&&L.length>4&&L[0].x)break;
   const s=L[L.length-1],w=s&&!s.x?(best?(2e3-((Date.now()+best.off)%1e3)-(s.t1-s.t0)/2)%1e3:370):150;await new Promise(f=>setTimeout(f,w))}
- if(best){off=best.off;const e=Math.max(.01,best.e/1e3),s=Math.abs(off/1e3);$('sync').innerHTML=`متزامن مع الخادم بدقة <span class="n">±${e.toFixed(2)}</span> ثانية. `+(s<=e+.05?'ساعة جهازك مضبوطة.':`ساعة جهازك ${off<0?'متقدمة':'متأخرة'} <span class="n">${s.toFixed(1)}</span> ثانية.`)}
+ const B=await other;let who='الخادم';if(!best&&B){best=B;who='Cloudflare'}else if(best&&B){const g=Math.abs(best.off-B.off),ok=g<=best.e+B.e+50;$('src2t').innerHTML=`Cloudflare ${ok?'متفق':'مختلف'}، الفرق <span class="n">${(g/1e3).toFixed(2)}</span> ثانية.`}
+ if(best){off=best.off;const e=Math.max(.01,best.e/1e3),s=Math.abs(off/1e3);$('sync').innerHTML=`متزامن مع ${who} بدقة <span class="n">±${e.toFixed(2)}</span> ثانية. `+(s<=e+.05?'ساعة جهازك مضبوطة.':`ساعة جهازك ${off<0?'متقدمة':'متأخرة'} <span class="n">${s.toFixed(1)}</span> ثانية.`)}
  else{off=0;$('sync').textContent='الوقت من ساعة جهازك، ولم يتم التحقق من الخادم.'}
  syncing=false;minute=-1;loop()}
 
@@ -314,7 +318,7 @@ function arc(){const w=$('arc').clientWidth;if(!w||!sd)return;const m=by(S.main)
  $('arc').innerHTML=`<g style="direction:ltr">${a>-.8?`<circle cx="${x}" cy="${y}" r="38" fill="var(--sun)" opacity=".3"/><circle cx="${x}" cy="${y}" r="21" fill="var(--sun)"/>`:''}<rect y="${H}" width="${w}" height="80" fill="var(--bg)"/><clipPath id="clipA"><rect width="${w}" height="${H}"/></clipPath><clipPath id="clipB"><rect y="${H}" width="${w}" height="80"/></clipPath>${[['clipA','currentColor'],['clipB','var(--soft)']].map(([i,c])=>`<path clip-path="url(#${i})" d="M${q.join('L')}" fill="none" stroke="${c}" stroke-opacity=".7" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>`).join('')}${sd.tw.slice(1).flat().filter(Boolean).map(v=>`<circle cx="${X(v)}" cy="${Y(alt(v,m.la,m.lo))}" r="3" fill="var(--ink)"/>`).join('')}${a>-.8?'':`<circle cx="${x}" cy="${y}" r="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`}${ok||!sd.set?lab(sd.rise,'الشروق',1):lab(sd.rise,'الشروق',-1)}${ok||!sd.rise?lab(sd.set,'الغروب',-1):lab(sd.set,'الغروب',1)}</g>`;
  $('stars').innerHTML=(pv?pv==='night':a<-6)?Array.from({length:46},(_,i)=>`<circle cx="${(i*61.8)%100}%" cy="${(i*37.3+i*i*3.1)%100}%" r="${i%7?.9:1.8}" fill="#fff" opacity="${((.35+(i%5)*.12)*(pv?1:Math.min(1,(-6-a)/8))).toFixed(2)}"/>`).join(''):''}
 /* drag the sun: preview any time of today, then glide back to now */
-let glide=0,rq=0;const paint=()=>{rq=0;const m=by(S.main),t=view();second();home();$('sync').hidden=sim!=null;$('simt').hidden=sim==null;const o=parts(m.tz,t);$('arc').setAttribute('aria-valuenow',o.hour*60+o.minute);$('arc').setAttribute('aria-valuetext',hm(m.tz,t)+'، '+phase(alt(t,m.la,m.lo),o.hour<12));
+let glide=0,rq=0;const paint=()=>{rq=0;const m=by(S.main),t=view();second();home();$('sync').hidden=$('src2').hidden=sim!=null;$('simt').hidden=sim==null;const o=parts(m.tz,t);$('arc').setAttribute('aria-valuenow',o.hour*60+o.minute);$('arc').setAttribute('aria-valuetext',hm(m.tz,t)+'، '+phase(alt(t,m.la,m.lo),o.hour<12));
  if(sim!=null){const d=Math.round((sim-now())/6e4);$('simt').textContent=phase(alt(t,m.la,m.lo),o.hour<12)+(d?'، '+(d>0?'بعد ':'قبل ')+hours(Math.abs(d)):'، الآن')}};
 const draw=()=>rq||=requestAnimationFrame(paint),setSim=t=>{cancelAnimationFrame(glide);sim=Math.floor(Math.min(sd.b-6e4,Math.max(sd.a,t))/6e4)*6e4;draw()};
 const back=()=>{if(sim==null)return;cancelAnimationFrame(glide);const from=sim,t0=performance.now(),ms=matchMedia('(prefers-reduced-motion:reduce)').matches?0:600,step=n=>{const k=ms?Math.min(1,Math.max(0,(n-t0)/ms)):1;if(k<1){sim=from+(now()-from)*(1-(1-k)**3);paint();glide=requestAnimationFrame(step)}else{sim=null;minute=-1;paint()}};glide=requestAnimationFrame(step)};
