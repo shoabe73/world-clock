@@ -63,10 +63,10 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
 #fs.idle{cursor:none}#fsS,#fsC{position:absolute;inset:0;pointer-events:none}#fsS canvas{position:absolute;inset:0;width:100%;height:100%}
 #fsS i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px #cfdcff;animation:fsTw 4s ease-in-out infinite alternate}@keyframes fsTw{from{opacity:.25}to{opacity:1}}
 #fsC canvas{position:absolute;left:0}
-#fsT{position:relative;display:flex;font-weight:300;font-size:min(21vw,62vh);line-height:1}#fsT b{font-weight:inherit;width:var(--dw,.62em);text-align:center}#fsT i{font-style:normal;width:.28em;text-align:center}
+#fsT{position:relative;display:flex;font-weight:300;font-size:min(21vw,62vh);line-height:1;margin-top:30vh}#fsB{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#fsI{position:absolute;inset:auto 24px 3.5vh;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 40px;font-size:clamp(15px,2.3vh,28px);font-weight:500;text-align:center}#fsT b{font-weight:inherit;width:var(--dw,.62em);text-align:center}#fsT i{font-style:normal;width:.28em;text-align:center}
 #fsX{position:absolute;top:24px;right:24px;background:#0b1030b3;color:#fff;transition:opacity .4s}#fs.idle #fsX:not(:focus-visible){opacity:0}
 </style>
-<div id="fsS" aria-hidden="true"></div><div id="fsC" aria-hidden="true"></div><div id="fsT" role="timer" aria-label="الوقت الآن"></div><button id="fsX" lang="ar">خروج</button></section>
+<div id="fsS" aria-hidden="true"></div><div id="fsC" aria-hidden="true"></div><svg id="fsB" aria-hidden="true"></svg><div id="fsT" role="timer" aria-label="الوقت الآن"></div><div id="fsI" dir="rtl"><span id="fsSun"></span><span id="fsMoon"></span></div><button id="fsX" lang="ar">خروج</button></section>
 
 <main id="v-cmp" class="view" hidden>
 <style>
@@ -554,9 +554,26 @@ function fsCloud(c,n,w,top,low){const q=seed(n),h=w*.42,x=c.getContext('2d');c.w
  const bumps=Array.from({length:4},()=>[.25+q()*.5,.45+q()*.55]),up=v=>Math.sin(Math.PI*v)**.8*(.35+.65*Math.max(...bumps.map(([p,z])=>z*Math.exp(-(((v-p)/.13)**2)))));
  for(let i=0;i<260;i++){const v=.08+q()*.84,u=up(v),y=h*(.76-u*.55*Math.sqrt(q())),R=Math.min(w*(.022+.05*q())*(.5+u),y,h-y,v*w,w-v*w);puff(v*w,y,R,.5)}
  x.globalCompositeOperation='source-atop';const g=x.createLinearGradient(0,h*.2,0,h*.85);g.addColorStop(0,top);g.addColorStop(.45,top);g.addColorStop(1,low);x.fillStyle=g;x.fillRect(0,0,w,h)}
+/* real place of the sun and moon in the sky: altitude and azimuth in degrees; the moon is corrected for parallax */
+const place=(t,c,lon,lat)=>{const d=t/DAY-10957.5,e=23.439*R,l=lon*R,b=lat*R,ra=Math.atan2(Math.sin(l)*Math.cos(e)-Math.tan(b)*Math.sin(e),Math.cos(l)),de=Math.asin(Math.sin(b)*Math.cos(e)+Math.cos(b)*Math.sin(e)*Math.sin(l)),h=((18.697374558+24.06570982441908*d)*15+c.lo)*R-ra,f=c.la*R;return{al:Math.asin(Math.sin(f)*Math.sin(de)+Math.cos(f)*Math.cos(de)*Math.cos(h))/R,az:(Math.atan2(Math.sin(h),Math.cos(h)*Math.sin(f)-Math.tan(de)*Math.cos(f))/R+540)%360}};
+const sunLon=t=>{const d=t/DAY-10957.5,g=(357.529+.98560028*d)*R;return 280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g)};
+const moonPos=(t,c)=>{const T=(t/DAY-10957.5)/36525,s=x=>Math.sin(x*R),p=place(t,c,sunLon(t)+moonPh(t),5.13*s(93.3+483202.03*T)+.28*s(228.2+960400.87*T)-.28*s(318.3+6003.18*T)-.17*s(217.6-407332.2*T));p.al-=.95*Math.cos(p.al*R);return p};
+const moonName=p=>{const i=Math.round(p/90)%4;return Math.abs(p-Math.round(p/90)*90)<6.1?['محاق','تربيع أول','بدر','تربيع أخير'][i]:['هلال متزايد','أحدب متزايد','أحدب متناقص','هلال متناقص'][Math.floor(p/90)]};
+const DIRS=['الشمال','الشمال الشرقي','الشرق','الجنوب الشرقي','الجنوب','الجنوب الغربي','الغرب','الشمال الغربي'];
+const nextUp=(f,t)=>{for(let x=t;x<t+26*36e5;x+=6e5)if(f(x)<=-.833&&f(x+6e5)>-.833){let a=x,b=x+6e5;while(b-a>5e3){const m=(a+b)/2;f(m)>-.833?b=m:a=m}return b}return 0};
+/* lit part of the moon, bright side to the right, radius 1 */
+const moonLit=(ph,id)=>{const k=Math.cos(ph*R);return`<clipPath id="${id}"><path d="M0-1A1 1 0 0 1 0 1A${Math.abs(k)} 1 0 0 ${k<0?1:0} 0-1Z"/></clipPath><g clip-path="url(#${id})"><circle r="1.01" fill="#fdf6dc"/><g fill="#b9b193" opacity=".5"><circle cx=".3" cy="-.35" r=".24"/><circle cx=".52" cy="-.02" r=".2"/><circle cx=".66" cy=".3" r=".13"/><circle cx="-.28" cy="-.38" r=".3"/><circle cx="-.55" cy=".05" r=".26"/><circle cx="-.2" cy=".42" r=".2"/></g></g>`};
+function fsBody(c,a,K){const t=now(),W=innerWidth,H=innerHeight,u=place(t,c,sunLon(t),0),m=moonPos(t,c),ph=moonPh(t),r=Math.max(20,Math.min(W*.06,H*.055)),z=c.la<0?1:-1;
+ const at=p=>[W*(.5+z*.43*Math.cos(p.al*R)*Math.sin(p.az*R)),H*(.4-.3*Math.sin(Math.max(0,p.al)*R))],up=p=>p.al>-.833;let g='';
+ if(up(m)){const[x,y]=at(m),da=(u.az-m.az)*R,A=u.al*R,M=m.al*R,tilt=Math.atan2(Math.sin(da)*Math.cos(A),Math.cos(M)*Math.sin(A)-Math.sin(M)*Math.cos(A)*Math.cos(da))/R-90,day=a>-4;
+  g+=`<g transform="translate(${x} ${y})" opacity="${day?.9:1}">${day?'':`<circle r="${r*2.6}" fill="url(#fsMg)"/>`}<circle r="${r}" fill="${day?mix(K.s1,'#0b1030',.22):mix(K.s1,'#8fa0e0',.22)}"/><g transform="rotate(${tilt}) scale(${r})">${moonLit(ph,'fsMc')}</g></g>`}
+ if(up(u)){const[x,y]=at(u);g+=`<g transform="translate(${x} ${y})"><circle r="${r*4}" fill="url(#fsSg)"/><circle r="${r}" fill="${ramp([[15,'#ffdf5a'],[4,'#ffcb2e'],[-1,'#ff7a3c']],u.al)}"/></g>`}
+ $('fsB').innerHTML=`<defs><radialGradient id="fsSg"><stop offset=".2" stop-color="#fff3b0" stop-opacity=".75"/><stop offset=".5" stop-color="#ffe9a0" stop-opacity=".22"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient><radialGradient id="fsMg"><stop offset=".35" stop-color="#dfe6ff" stop-opacity="${(.05+.25*(1-Math.cos(ph*R))/2).toFixed(2)}"/><stop offset="1" stop-color="#dfe6ff" stop-opacity="0"/></radialGradient></defs>`+g;
+ const ris=f=>{const v=nextUp(f,t);return v?'، تظهر '+hmr(c.tz,v):''},deg=p=>`${Math.max(0,Math.round(p.al))}° فوق الأفق، جهة ${DIRS[Math.round(p.az/45)%8]}`;
+ $('fsSun').textContent='الشمس: '+(up(u)?deg(u):'تحت الأفق'+ris(x=>alt(x,c.la,c.lo)).replace('تظهر','تشرق'));$('fsMoon').innerHTML=`<svg viewBox="-1.1 -1.1 2.2 2.2" width="1.7em" height="1.7em" style="vertical-align:middle;margin-inline-end:8px" aria-hidden="true"><circle r="1.05" fill="#2b3468"/><g transform="rotate(${(ph>180)!==(c.la<0)?180:0})">${moonLit(ph,'fsMd')}</g></svg>القمر: ${moonName(ph)} ${Math.round((1-Math.cos(ph*R))*50)}%، `+(up(m)?deg(m):'تحت الأفق'+ris(x=>moonPos(x,c).al).replace('تظهر','يطلع'))}
 let fsK='',fsN=0,fsW=null,fsI;
 function fsSky(){const m=by(S.main),a=pv?{day:40,dusk:-1,night:-30}[pv]:alt(now(),m.la,m.lo),K=skyAt(a),f=$('fs');for(const k of['s1','s2','si'])f.style.setProperty('--'+k,K[k]);
- $('fsS').style.opacity=Math.max(0,Math.min(1,(-5-a)/8));const cl=Math.max(0,Math.min(1,(a+8)/8));$('fsC').style.opacity=cl*.95;if(!cl)return;
+ fsBody(m,a,K);$('fsS').style.opacity=Math.max(0,Math.min(1,(-5-a)/8));const cl=Math.max(0,Math.min(1,(a+8)/8));$('fsC').style.opacity=cl*.95;if(!cl)return;
  const top=ramp([[12,'#ffffff'],[3,'#fff0e0'],[0,'#ffd9bd'],[-3,'#c98a95'],[-7,'#3a3a78']],a),low=mix(top,K.s1,a>3?.38:.5),key=top+low;if(key===fsK)return;fsK=key;[...$('fsC').children].forEach((c,i)=>fsCloud(c,i*17+5,c.width,top,low))}
 function fsClouds(){const W=innerWidth,H=innerHeight,still=matchMedia('(prefers-reduced-motion:reduce)').matches;fsK='';
  $('fsC').replaceChildren(...[[.5,.02,.05,260],[.3,.16,.62,340],[.62,.56,.45,220],[.36,.62,.02,300],[.24,.36,.86,380],[.2,.04,.8,420]].map(([z,y,at,sec])=>{const c=document.createElement('canvas'),w=Math.round(Math.max(W,H)*z);c.width=w;c.style.top=y*H+'px';
