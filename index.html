@@ -110,15 +110,15 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
 
 <main id="v-exp" class="view" hidden>
 <style>
-@media(max-width:380px){#nav button{font-size:12px;padding-inline:0}}#xs{list-style:none;margin:16px 0 0;padding:0}#xs li{margin-bottom:8px;background:var(--fill);border-radius:14px;overflow:hidden}
+@media(max-width:380px){#nav button{font-size:11px!important;padding-inline:0!important}}#xs{list-style:none;margin:16px 0 0;padding:0}#xs li{margin-bottom:8px;background:var(--fill);border-radius:14px;overflow:hidden}
 .ok{--x:light-dark(#1b7a3d,#62dc96)}.near{--x:light-dark(#9a4c00,#ffb661)}.end{--x:light-dark(#b3261e,#ff9185)}
 #xs .xo{width:100%;display:flex;align-items:center;gap:14px;text-align:start;background:none;border-radius:0;padding:12px 14px}#xs .xr{flex:none;width:72px;height:72px;border:4px solid var(--x);border-radius:50%;display:grid;place-content:center;text-align:center;color:var(--x);line-height:1.15;font-size:13px}#xs .xr b{font-size:20px;font-weight:600}#xs .xr.l b{font-size:17px}
 #xs strong{display:block;font-size:18px;font-weight:600;overflow-wrap:anywhere}#xs .xw{display:block;color:var(--x);font-weight:600}#xs small{display:block;color:var(--soft);overflow-wrap:anywhere}#xs .rn{margin:0 14px 12px;background:var(--x);color:light-dark(#fff,#08102c);font-weight:600}
-#xs .xs1{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--soft);vertical-align:middle}#xsum{color:var(--soft);margin-top:4px}
+#xsum{color:var(--soft);margin-top:4px}
 #xdl{height:fit-content;max-height:88dvh;overflow-y:auto}#xdl form{display:grid;gap:10px}#xdl label{font-size:14px;color:var(--soft);display:grid;gap:4px}#xdl input,#xdl textarea{width:100%;color:var(--ink)}#xdl textarea{font:inherit;min-height:72px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 14px;resize:vertical}#xdl input[type=date]{-webkit-appearance:none;appearance:none;text-align:center}#xk,#xq{display:flex;flex-wrap:wrap;gap:6px}#xk button,#xq button{font-size:15px;padding:6px 12px}#xer{color:var(--err)}
 </style>
 <div class="w"><div class="row sp"><h1>الصلاحية</h1><button id="xadd" class="go">إضافة مستند</button></div><p id="xsum"></p>
-<ul id="xs"></ul><p id="xem" style="color:var(--soft);margin-top:18px"></p><button id="xtest" style="margin-top:14px"></button>
+<ul id="xs"></ul><p id="xem" style="color:var(--soft);margin-top:18px"></p>
 <p style="color:var(--soft);margin-top:16px"><small>اكتب الاسم والتاريخ فقط، بدون أرقام المستندات. البيانات محفوظة على هذا الجهاز فقط، ولا يوجد تنبيه والتطبيق مغلق.</small></p></div>
 </main>
 
@@ -495,24 +495,21 @@ $('tsnd').onclick=()=>{S.td.snd=!S.td.snd;save();todo();if(S.td.snd){runAt=0;chi
 /* expiry dates of documents: plain calendar days, counted in the main city's time zone */
 const XT=['رخصة القيادة','الإقامة','الجواز','البطاقة المدنية','بطاقة البنك','التأمين','دفتر السيارة','الضمان'];
 let xid='',xmode='';const today=()=>dayNo(by(S.main).tz,now()),dw=n=>n===1?'يوم واحد':n===2?'يومين':nf(n)+(n%100>2&&n%100<11?' أيام':' يوم'),xleft=e=>Date.parse(e.d)/DAY-today();
-function exp(){const A=S.exp.map(e=>({...e,l:xleft(e)})).sort((a,b)=>a.l-b.l),c=l=>l<0?'end':l<=60?'near':'ok',E=A.filter(e=>e.l<0).length,N=A.filter(e=>e.l>=0&&e.l<=60).length;
+/* one made-up card, added once per device; deleting it is final */
+function exp(){if(!S.xt){S.xt=1;S.exp=S.exp.filter(e=>!e.s);S.exp.push({id:uid(),n:'Test card',d:new Date((today()+30)*DAY).toISOString().slice(0,10),o:'بطاقة للتجربة. اضغط عليها للتعديل أو الحذف.'});save()}const A=S.exp.map(e=>({...e,l:xleft(e)})).sort((a,b)=>a.l-b.l),c=l=>l<0?'end':l<=60?'near':'ok',E=A.filter(e=>e.l<0).length,N=A.filter(e=>e.l>=0&&e.l<=60).length;
  $('xsum').textContent=A.length?[E?'منتهي: '+E:'',N?'ينتهي خلال 60 يوم: '+N:''].filter(Boolean).join('، ')||'كل المستندات سارية':'';
- $('xs').innerHTML=A.map(e=>{const n=Math.abs(e.l);return`<li class="${c(e.l)}"><button class="xo" data-x="${esc(e.id)}"><span class="xr ${n>999?'l':''}" aria-hidden="true">${n?`<b>${nf(n)}</b>${n>2&&n<11?'أيام':'يوم'}`:'<b>اليوم</b>'}</span><span><strong>${esc(e.n)}${e.s?' <span class="xs1">Test</span>':''}</strong><span class="xw">${e.l<0?'منتهي من '+dw(n):n?'باقي '+dw(n):'ينتهي اليوم'}</span><small>${fd(Date.parse(e.d),LONG)}</small>${e.o?`<small>${esc(e.o)}</small>`:''}</span></button>${e.l<=60?`<button class="rn" data-r="${esc(e.id)}">تم التجديد</button>`:''}</li>`}).join('');
- $('xtest').textContent=A.some(e=>e.s)?'امسح أمثلة Test':'Test: أضف أمثلة للتجربة';
+ $('xs').innerHTML=A.map(e=>{const n=Math.abs(e.l);return`<li class="${c(e.l)}"><button class="xo" data-x="${esc(e.id)}"><span class="xr ${n>999?'l':''}" aria-hidden="true">${n?`<b>${nf(n)}</b>${n>2&&n<11?'أيام':'يوم'}`:'<b>اليوم</b>'}</span><span><strong>${esc(e.n)}</strong><span class="xw">${e.l<0?'منتهي من '+dw(n):n?'باقي '+dw(n):'ينتهي اليوم'}</span><small>${fd(Date.parse(e.d),LONG)}</small>${e.o?`<small>${esc(e.o)}</small>`:''}</span></button>${e.l<=60?`<button class="rn" data-r="${esc(e.id)}">تم التجديد</button>`:''}</li>`}).join('');
  $('xem').textContent=A.length?'':'لا توجد مستندات. اضغط «إضافة مستند» واختر النوع وتاريخ الانتهاء.'}
 const xopen=(mode,id='')=>{xmode=mode;xid=id;const e=S.exp.find(x=>x.id===id),R=mode==='renew';$('xt').textContent=R?'تجديد: '+e.n:e?'تعديل المستند':'إضافة مستند';$('xn').value=e?.n||'';$('xd').value=R?'':e?.d||'';$('xo').value=e?.o||'';$('xer').textContent='';
  $('xk').hidden=mode!=='add';$('xnl').hidden=$('xol').hidden=R;$('xq').hidden=!R;$('xdel').hidden=mode!=='edit';$('xsv').textContent=R?'حفظ التاريخ الجديد':'حفظ';
  $('xk').innerHTML=XT.map(t=>`<button type="button" aria-pressed="false">${t}</button>`).join('');$('xq').innerHTML=[1,2,3,5,7,10].map(y=>`<button type="button" data-y="${y}">${cnt(y,'y')}</button>`).join('');$('xdl').showModal()};
-/* made-up examples, marked s:1 so one tap removes them and leaves real entries alone */
-$('xtest').onclick=()=>{if(S.exp.some(e=>e.s)){const b=JSON.stringify(S.exp);S.exp=S.exp.filter(e=>!e.s);save();exp();toast('تم مسح الأمثلة',()=>{S.exp=JSON.parse(b);save();exp()});return}
- for(const[n,k]of[['رخصة القيادة',-20],['التأمين',0],['الإقامة',30],['الجواز',900]])S.exp.push({id:uid(),n,d:new Date((today()+k)*DAY).toISOString().slice(0,10),o:'مثال للتجربة',s:1});save();exp();scrollTo(0,0)};
 $('xadd').onclick=()=>xopen('add');$('xc').onclick=()=>$('xdl').close();
 $('xs').onclick=e=>{const r=e.target.closest('[data-r]'),x=e.target.closest('[data-x]');if(r)xopen('renew',r.dataset.r);else if(x)xopen('edit',x.dataset.x)};
 $('xk').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=$('xn').value.trim();if(!v||XT.includes(v))$('xn').value=b.textContent;for(const k of $('xk').children){const on=k===b;k.classList.toggle('on',on);k.setAttribute('aria-pressed',on)}};
 $('xq').onclick=e=>{const y=+e.target.dataset.y;if(y)$('xd').value=new Date(addM(today()*DAY,y*12)).toISOString().slice(0,10)};
 $('xf').onsubmit=e=>{e.preventDefault();const n=$('xn').value.trim(),d=$('xd').value,t=Date.parse(d),y=new Date(t).getUTCFullYear();if(!n||!d||isNaN(t)||y<1950||y>2200){$('xer').textContent=!n?'اكتب اسم المستند أو اختر نوعه.':'حدد تاريخ انتهاء صحيح.';return}
  if(xmode==='renew'&&t/DAY<=today()){$('xer').textContent='تاريخ التجديد لازم يكون بعد اليوم.';return}
- const o=S.exp.find(x=>x.id===xid);if(!o)S.exp.push({id:uid(),n,d,o:$('xo').value.trim()});else if(xmode==='renew')o.d=d;else{if(o.n!==n)delete o.s;Object.assign(o,{n,d,o:$('xo').value.trim()})};save();$('xdl').close();exp()};
+ const o=S.exp.find(x=>x.id===xid);if(!o)S.exp.push({id:uid(),n,d,o:$('xo').value.trim()});else if(xmode==='renew')o.d=d;else Object.assign(o,{n,d,o:$('xo').value.trim()});save();$('xdl').close();exp()};
 $('xdel').onclick=()=>{const s=JSON.stringify(S.exp);S.exp=S.exp.filter(x=>x.id!==xid);save();$('xdl').close();exp();toast('تم حذف المستند',()=>{S.exp=JSON.parse(s);save();exp()})};
 
 /* city picker, toast, nav */
