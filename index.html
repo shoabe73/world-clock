@@ -456,9 +456,9 @@ $('cqg').oninput=e=>{(S.calc.q??={})[e.target.id.slice(2)]=e.target.value;qset()
 $('per').oninput=e=>{S.calc.p[e.target.id.slice(2)]=e.target.value;save();calc()};$('cinc').onchange=e=>{S.calc.inc=e.target.checked;save();calc()};$('cwe').onchange=e=>{S.calc.we=e.target.value;save();calc()};
 
 /* tasks */
-/* one hue per theme: [name, strongest colour in light mode, in dark mode]. Rank fades it toward the page. */
-const TH={sky:['السماء','#0f6fc4','#4aa8ff'],set:['الغروب','#d63a22','#ff7352'],sea:['البحر','#08808c','#25c2cf'],gar:['الحديقة','#1b8040','#41cb78'],lav:['الخزامى','#7038cc','#ab86ff'],deep:['الليل','#26307f','#c3ccff'],heat:['الحرارة',['#c4261d','#e0561f','#f08c2e','#f8bd4a','#fce5a3'],['#ff6a4d','#dd6a30','#ad6529','#785426','#403722']]};
-const fade=(th,k)=>{const[,a,b]=TH[th]||TH.sky,q=k/.84*3.9999,j=Math.floor(q),along=(c,to)=>Array.isArray(c)?mix(c[j],c[j+1],q-j):mix(c,to,k),l=along(a,'#ffffff'),d=along(b,'#0b1030'),ink=['#000000','#ffffff'];return{k:`light-dark(${l},${d})`,t:`light-dark(${inkOn([l],ink)},${inkOn([d],ink)})`}};
+/* one hue per theme: [name, strongest colour in light mode, in dark mode]. Rank fades it toward white in light mode, and toward a deep shade of the same hue in dark mode. */
+const TH={sky:['السماء','#0f6fc4',['#4aa8ff','#144f9a']],set:['الغروب','#d63a22',['#ff7352','#98301f']],sea:['البحر','#08808c',['#25c2cf','#0c5c6c']],gar:['الحديقة','#1b8040',['#41cb78','#14623a']],lav:['الخزامى','#7038cc',['#b08cff','#55319f']],deep:['الليل','#26307f',['#c3ccff','#3d489c']],heat:['الحرارة',['#c4261d','#e0561f','#f08c2e','#f8bd4a','#fce5a3'],['#ffd257','#ffa040','#ee6a36','#c03c30','#862634']]};
+const fade=(th,k)=>{const[,a,b]=TH[th]||TH.sky,q=k/.84*3.9999,j=Math.floor(q),along=c=>c.length>2?mix(c[j],c[j+1],q-j):mix(c[0],c[1],k/.84),l=Array.isArray(a)?along(a):mix(a,'#ffffff',k),d=along(b),ink=['#000000','#ffffff'];return{k:`light-dark(${l},${d})`,t:`light-dark(${inkOn([l],ink)},${inkOn([d],ink)})`}};
 const T3=()=>S.td.lists.find(l=>l.id===S.td.cur)||S.td.lists[0],uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let edId='',busy=false,run=0,runAt=0;
 const shade=(i,n)=>fade(T3().th,i/Math.max(3,n-1)*.84);
