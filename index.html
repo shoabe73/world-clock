@@ -4,7 +4,7 @@
 <title>A Clock</title>
 <meta name="apple-mobile-web-app-title" content="A Clock">
 <link rel="icon" href="icon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="manifest" href="manifest.json?v=4">
-<meta name="claude:search" content="Arabic world clock app. It shows the exact time in a chosen city over a sky coloured by the real sun position, with sunrise, sunset, week number, Hijri date and Unix time. People pin cities, compare time zones to find a good call time, and use a timer, stopwatch, countdown, calendar, date calculator and a swipeable to-do list. Similar to a world clock or time zone converter.">
+<meta name="claude:search" content="Arabic world clock app. It shows the exact time in a chosen city over a sky coloured by the real sun position, with sunrise, sunset, week number, Hijri date and Unix time. People pin cities, compare time zones to find a good call time, and use a timer, stopwatch, countdown, calendar, date calculator, a swipeable to-do list and a tracker for document expiry dates. Similar to a world clock or time zone converter.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@200..700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1030);--ink:light-dark(#08233d,#eef3ff);--soft:light-dark(#4a6076,#aab6da);--fill:light-dark(#e6f3fc,#1a2250);--line:light-dark(#c5dcec,#303a72);--sun:#ffcb2e;--err:light-dark(#b3261e,#ffb0a5)}
@@ -52,7 +52,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;curs
 footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
 </style>
 <section><div class="w row sp"><h2>مدن العالم</h2><div class="row"><button id="edit">تعديل</button><button id="add" class="go">إضافة مدينة</button></div></div>
-<ul id="cities"></ul></section>
+<ul id="cities"></ul><div class="w" style="margin-top:14px"><p id="noc" style="color:var(--soft)" hidden>لم تضف مدنًا بعد. اضغط «إضافة مدينة».</p><button id="gocmp" style="width:100%">قارن المواعيد بين المدن</button></div></section>
 <section class="w" style="margin-top:32px"><h2>مراحل الشفق اليوم</h2><p style="color:var(--soft)">الدرجة هي نزول الشمس تحت الأفق. اسحب الشمس على المنحنى لتشوف لون السماء في كل مرحلة.</p><ul id="tw"></ul></section>
 <footer dir="ltr">Designed by Dr. Wael Shoabe • Built with Claude<br><a href="https://time.now" target="_blank" rel="noopener" style="color:inherit;display:inline-block;padding:8px">World Time API by Time.Now</a></footer>
 </main>
@@ -64,7 +64,7 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
 #slide{width:100%;direction:ltr;accent-color:var(--ink);padding:0;border:0;background:none}#best{background:var(--fill);border-radius:12px;padding:12px 16px;margin-top:20px;font-weight:500}
 @media(max-width:700px){.hrs span{font-size:0}.hrs .cur{font-size:13px}}
 </style>
-<div class="w"><h1>مقارنة المواعيد</h1><p id="cmpH"></p>
+<div class="w"><button id="cback" style="margin-bottom:12px">رجوع إلى الساعة</button><h1>مقارنة المواعيد</h1><p id="cmpH"></p>
 <div class="row" style="margin-top:16px"><label for="cd">اليوم</label><input type="date" id="cd"><button id="cnow">الآن</button></div>
 <label for="slide" id="slab" style="display:block;margin-top:14px"></label><input type="range" id="slide" min="0" max="1425" step="15">
 <p style="margin-top:14px">المدن الداخلة في المقارنة</p><div class="row" id="inc" style="margin-top:8px"></div><p id="best"></p><div id="cmp"></div>
@@ -108,6 +108,20 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
 <p style="color:var(--soft);margin-top:16px"><small>اسحب المهمة لليمين: تمت. اسحبها لليسار: حذف. اضغط عليها للتعديل أو النقل، واسحب من الخطوط للترتيب. المهام محفوظة على هذا الجهاز فقط.</small></p></div>
 </main>
 
+<main id="v-exp" class="view" hidden>
+<style>
+#xs{list-style:none;margin:16px 0 0;padding:0}#xs li{margin-bottom:8px;background:var(--fill);border-radius:14px;overflow:hidden}
+.ok{--x:light-dark(#1b7a3d,#62dc96)}.near{--x:light-dark(#9a4c00,#ffb661)}.end{--x:light-dark(#b3261e,#ff9185)}
+#xs .xo{width:100%;display:flex;align-items:center;gap:14px;text-align:start;background:none;border-radius:0;padding:12px 14px}#xs .xr{flex:none;width:72px;height:72px;border:4px solid var(--x);border-radius:50%;display:grid;place-content:center;text-align:center;color:var(--x);line-height:1.15;font-size:13px}#xs .xr b{font-size:20px;font-weight:600}#xs .xr.l b{font-size:17px}
+#xs strong{display:block;font-size:18px;font-weight:600;overflow-wrap:anywhere}#xs .xw{display:block;color:var(--x);font-weight:600}#xs small{display:block;color:var(--soft);overflow-wrap:anywhere}#xs .rn{margin:0 14px 12px;background:var(--x);color:light-dark(#fff,#08102c);font-weight:600}
+#xsum{color:var(--soft);margin-top:4px}
+#xdl{height:fit-content;max-height:88dvh;overflow-y:auto}#xdl form{display:grid;gap:10px}#xdl label{font-size:14px;color:var(--soft);display:grid;gap:4px}#xdl input,#xdl textarea{width:100%;color:var(--ink)}#xdl textarea{font:inherit;min-height:72px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 14px;resize:vertical}#xdl input[type=date]{-webkit-appearance:none;appearance:none;text-align:center}#xk,#xq{display:flex;flex-wrap:wrap;gap:6px}#xk button,#xq button{font-size:15px;padding:6px 12px}#xer{color:var(--err)}
+</style>
+<div class="w"><div class="row sp"><h1>الصلاحية</h1><button id="xadd" class="go">إضافة مستند</button></div><p id="xsum"></p>
+<ul id="xs"></ul><p id="xem" style="color:var(--soft);margin-top:18px"></p>
+<p style="color:var(--soft);margin-top:16px"><small>اكتب الاسم والتاريخ فقط، بدون أرقام المستندات. البيانات محفوظة على هذا الجهاز فقط، ولا يوجد تنبيه والتطبيق مغلق.</small></p></div>
+</main>
+
 <main id="v-calc" class="view" hidden>
 <style>
 #v-calc section{margin-top:28px}#v-calc h1+section{margin-top:18px}.dt{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:10px}.dt input{width:100%;padding-inline:8px;-webkit-appearance:none;appearance:none;text-align:center}.rd{margin:4px 34px 0 0;font-size:15px;color:var(--soft)}
@@ -144,12 +158,14 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
 
 <style>
 #nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:3}
-#nav button{flex:1;max-width:170px;padding:6px 2px;min-height:50px;background:none}#nav button{background:color-mix(in srgb,var(--c) 24%,var(--bg))}#nav button.on{background:var(--c);color:#08233d;font-weight:600}#nav [data-v=clock]{--c:#ffcb2e}#nav [data-v=cmp]{--c:#6cc0f3}#nav [data-v=tim]{--c:#fab089}#nav [data-v=todo]{--c:#f7a8c4}#nav button{font-size:15px}@media(max-width:440px){#nav{gap:3px;padding-inline:5px}#nav button{font-size:13.5px}}#nav [data-v=calc]{--c:#bda9f5}#nav [data-v=cal]{--c:#7fd6b4}
+#nav button{flex:1;max-width:170px;padding:6px 2px;min-height:50px;background:none}#nav button{background:color-mix(in srgb,var(--c) 24%,var(--bg))}#nav button.on{background:var(--c);color:#08233d;font-weight:600}#nav [data-v=clock]{--c:#ffcb2e}#nav [data-v=exp]{--c:#6cc0f3}#nav [data-v=tim]{--c:#fab089}#nav [data-v=todo]{--c:#f7a8c4}#nav button{font-size:15px}@media(max-width:440px){#nav{gap:3px;padding-inline:5px}#nav button{font-size:13.5px}}#nav [data-v=calc]{--c:#bda9f5}#nav [data-v=cal]{--c:#7fd6b4}
 dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));height:min(640px,82dvh);padding:16px}dialog[open]{display:flex;flex-direction:column;gap:10px}dialog::backdrop{background:#060a24b0}
 #res{overflow-y:auto;flex:1;list-style:none;margin:0;padding:0}#res button{width:100%;display:flex;justify-content:space-between;gap:10px;background:none;border-radius:0;border-bottom:1px solid var(--line);text-align:start;padding:10px 4px}
 #toast{position:fixed;inset:auto 16px calc(84px + env(safe-area-inset-bottom,0px));margin:auto;max-width:420px;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 16px;z-index:4}#toast button{background:none;color:inherit;text-decoration:underline}
 </style>
-<nav id="nav" aria-label="الأقسام"><button data-v="clock">الساعة</button><button data-v="cmp">المقارنة</button><button data-v="tim">المؤقت</button><button data-v="todo">المهام</button><button data-v="calc">الحاسبة</button><button data-v="cal">التقويم</button></nav>
+<nav id="nav" aria-label="الأقسام"><button data-v="clock">الساعة</button><button data-v="tim">المؤقت</button><button data-v="todo">المهام</button><button data-v="exp">الصلاحية</button><button data-v="calc">الحاسبة</button><button data-v="cal">التقويم</button></nav>
+<dialog id="xdl" aria-labelledby="xt"><div class="row sp"><h2 id="xt"></h2><button id="xc" type="button">إغلاق</button></div><form id="xf" novalidate>
+<div id="xk" role="group" aria-label="نوع المستند"></div><label id="xnl">الاسم<input id="xn" maxlength="60" autocomplete="off"></label><label>تاريخ الانتهاء<input id="xd" type="date"></label><div id="xq" role="group" aria-label="مدة التجديد من اليوم"></div><label id="xol">ملاحظة<textarea id="xo" maxlength="300"></textarea></label><p id="xer" role="status"></p><div class="row"><button class="go" id="xsv">حفظ</button><button type="button" id="xdel">حذف</button></div></form></dialog>
 <dialog id="dlg" aria-labelledby="dt"><div class="row sp"><h2 id="dt"></h2><button id="dx">إغلاق</button></div><input id="q" type="search" placeholder="ابحث بالعربي أو English" aria-label="ابحث عن مدينة"><ul id="res"></ul></dialog>
 <div id="toast" class="row sp" role="status" hidden><span></span><button>تراجع</button></div>
 
@@ -266,7 +282,7 @@ const C=`الكويت|الكويت|Kuwait|Asia/Kuwait|29.38|47.99
 ساو باولو|البرازيل|Sao Paulo|America/Sao_Paulo|-23.55|-46.63`.split('\n').map(r=>{const[n,c,id,tz,la,lo]=r.split('|');return{n,c,id,tz,la:+la,lo:+lo}});
 const by=id=>C.find(c=>c.id===id)||C[0];
 let dev='';try{dev=Intl.DateTimeFormat().resolvedOptions().timeZone}catch{}
-let S={main:(C.find(c=>c.tz===dev)||C[0]).id,pins:['Kuwait','Cairo','Berlin','Mecca','London','New York','Tokyo'],h12:false,ws:0,skip:['New York','Tokyo'],view:'clock',tim:{len:3e5,left:3e5,end:0},sw:{acc:0,at:0,laps:[]},evs:[],td:{cur:'today',day:0,snd:true,lists:[{id:'today',n:'اليوم',it:[]},{id:'tom',n:'بكرة',it:[]}]}};
+let S={main:(C.find(c=>c.tz===dev)||C[0]).id,pins:[],h12:false,ws:0,skip:[],view:'clock',tim:{len:3e5,left:3e5,end:0},sw:{acc:0,at:0,laps:[]},evs:[],exp:[],td:{cur:'today',day:0,snd:true,lists:[{id:'today',n:'اليوم',it:[]},{id:'tom',n:'بكرة',it:[]}]}};
 const KEY='saa-v1',save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 
@@ -325,7 +341,7 @@ const phase=(a,am)=>a>-.833?'نهار':a>-6?(am?'الفجر المدني':'ال�
 let minute=-1,sd,sdk='',dk='',dv,editing=false;
 function second(){const m=by(S.main),t=view(),o=parts(m.tz,t),s=p2(S.h12?o.hour%12||12:o.hour)+':'+p2(o.minute)+':'+p2(o.second);
  $('big').innerHTML=[...s].map(c=>c===':'?'<i>:</i>':`<b>${c}</b>`).join('');const u=$('unix');if(u)u.textContent=Math.floor(t/1e3);
- const k=Math.floor(t/6e4);if(k!==minute){minute=k;home();if(roll()&&S.view==='todo')todo();if(S.view==='cmp'&&follow)cmp()}
+ const k=Math.floor(t/6e4);if(k!==minute){minute=k;home();if(S.view==='exp')exp();if(roll()&&S.view==='todo')todo();if(S.view==='cmp'&&follow)cmp()}
  if(S.view==='tim'){evs()}}
 function home(){const m=by(S.main),t=view(),d=dayNo(m.tz,t),k=m.id+d;if(k!==sdk){sdk=k;sd=sunDay(m,d);dv=dst(m.tz,t)}
  const al=pv?{day:40,dusk:-1,night:-30}[pv]:alt(t,m.la,m.lo),K=skyAt(al);$('hero').className=pv||sky(m,t);for(const k of['s1','s2','si'])$('hero').style.setProperty('--'+k,K[k]);$('place').textContent=m.n+'، '+m.c;$('h12').textContent=S.h12?'24 ساعة':'12 ساعة';
@@ -333,7 +349,7 @@ function home(){const m=by(S.main),t=view(),d=dayNo(m.tz,t),k=m.id+d;if(k!==sdk)
  const om=offs(m.tz,t)/6e4,y=new Date(d*DAY).getUTCFullYear(),ln=sd.rise&&sd.set?(sd.set-sd.rise+(sd.set<sd.rise?DAY:0))/6e4:sd.up?1440:0;
  const F=[['رقم الأسبوع',week(d)],['يوم السنة',d-Date.UTC(y,0,1)/DAY+1],['طول النهار',`<span class="n">${Math.floor(Math.round(ln)/60)}:${p2(Math.round(ln)%60)}</span> ساعة`],['المنطقة الزمنية',`<span class="n">UTC${om<0?'−':'+'}${Math.floor(Math.abs(om)/60)}${om%60?':'+p2(Math.abs(om)%60):''}</span>`],['Unix time','<span class="n" id="unix"></span>'],['التوقيت الصيفي',dv?`${dv.up?'تقديم':'تأخير'} الساعة ${fd(wall(m.tz,dv.at-1e3),{day:'numeric',month:'long',year:'numeric'})}`:'لا يوجد']];
  $('facts').innerHTML=F.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');$('unix').textContent=Math.floor(t/1e3);
- $('cities').innerHTML=S.pins.map(by).map(c=>{const k=skyAt(alt(t,c.la,c.lo));return`<li style="background:${k.s3};color:${k.s4}"><button class="c" data-c="${c.id}"><span><strong>${c.n}</strong>${c.id===m.id?'المدينة الرئيسية':rel(c.tz,m.tz,t)}</span><span class="n">${hm(c.tz,t)}</span></button>${editing?`<button class="x" data-x="${c.id}" aria-label="حذف ${c.n}">حذف</button>`:''}</li>`}).join('');
+ $('edit').hidden=!S.pins.length;$('gocmp').hidden=!S.pins.length;$('noc').hidden=!!S.pins.length;if(!S.pins.length)editing=false;$('edit').textContent=editing?'تم':'تعديل';$('cities').innerHTML=S.pins.map(by).map(c=>{const k=skyAt(alt(t,c.la,c.lo));return`<li style="background:${k.s3};color:${k.s4}"><button class="c" data-c="${c.id}"><span><strong>${c.n}</strong>${c.id===m.id?'المدينة الرئيسية':rel(c.tz,m.tz,t)}</span><span class="n">${hm(c.tz,t)}</span></button>${editing?`<button class="x" data-x="${c.id}" aria-label="حذف ${c.n}">حذف</button>`:''}</li>`}).join('');
  const tm=v=>v?hmr(m.tz,v):'لا يحدث';$('tw').innerHTML='<li><span>المرحلة</span><span>الصبح</span><span>المساء</span></li>'+[['الشروق والغروب',0],['الشفق المدني 6°',1],['الشفق البحري 12°',2],['الشفق الفلكي 18°',3]].map(([n,i])=>`<li><span>${n}</span><strong>${tm(sd.tw[i][0])}</strong><strong>${tm(sd.tw[i][1])}</strong></li>`).join('');arc()}
 /* moon phase angle: 0 new, 90 first quarter, 180 full, 270 last quarter */
 const moonPh=t=>{const d=t/DAY-10957.5,T=d/36525,s=x=>Math.sin(x*R),g=357.529+.98560028*d,sl=280.459+.98564736*d+1.915*s(g)+.02*s(2*g),ml=218.32+481267.881*T+6.29*s(135+477198.87*T)-1.27*s(259.3-413335.36*T)+.66*s(235.7+890534.22*T)+.21*s(269.9+954397.74*T)-.19*s(357.5+35999.05*T)-.11*s(186.5+966404.03*T);return((ml-sl)%360+360)%360};
@@ -397,8 +413,8 @@ setInterval(()=>{tdraw();if(S.view==='tim'&&S.sw.at)sdraw()},50);
 
 /* countdown */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-function evs(){const m=by(S.main),t=now(),y=parts(m.tz,t).year+1,A=[{n:'بداية سنة '+y,t:toUtc(m.tz,Date.UTC(y,0,1))},...S.evs.map((e,i)=>({...e,i}))].sort((a,b)=>a.t-b.t);
- const h=A.map(e=>{const s=Math.floor(Math.abs(e.t-t)/1e3);return`<li><div><strong>${esc(e.n)}</strong><small>${fd(wall(m.tz,e.t),{day:'numeric',month:'long',year:'numeric'})}، ${hm(m.tz,e.t)}</small></div><div style="text-align:end">${e.t<t?'مضى ':''}${Math.floor(s/86400)} يوم <span class="n">${p2(Math.floor(s/3600)%24)}:${p2(Math.floor(s/60)%60)}:${p2(s%60)}</span></div>${e.i>=0?`<button data-e="${e.i}" aria-label="حذف ${esc(e.n)}">حذف</button>`:''}</li>`}).join('');$('evs').innerHTML=h}
+function evs(){const m=by(S.main),t=now(),A=S.evs.map((e,i)=>({...e,i})).sort((a,b)=>a.t-b.t);
+ const h=A.map(e=>{const s=Math.floor(Math.abs(e.t-t)/1e3);return`<li><div><strong>${esc(e.n)}</strong><small>${fd(wall(m.tz,e.t),{day:'numeric',month:'long',year:'numeric'})}، ${hm(m.tz,e.t)}</small></div><div style="text-align:end">${e.t<t?'مضى ':''}${Math.floor(s/86400)} يوم <span class="n">${p2(Math.floor(s/3600)%24)}:${p2(Math.floor(s/60)%60)}:${p2(s%60)}</span></div>${e.i>=0?`<button data-e="${e.i}" aria-label="حذف ${esc(e.n)}">حذف</button>`:''}</li>`}).join('');$('evs').innerHTML=h||'<li style="color:var(--soft)">لا توجد مواعيد.</li>'}
 $('ef').onsubmit=e=>{e.preventDefault();const n=$('en').value.trim(),w=Date.parse($('ed').value+'Z');if(!n||!w){$('em').textContent='اكتب اسم الموعد وحدد التاريخ والوقت.';return}$('em').textContent='';S.evs.push({n,t:toUtc(by(S.main).tz,w)});save();$('ef').reset();evs()};
 $('evs').onclick=e=>{const i=e.target.dataset.e;if(i!=null){const[x]=S.evs.splice(+i,1);save();evs();toast('تم حذف الموعد',()=>{S.evs.push(x);save();evs()})}};
 
@@ -476,6 +492,25 @@ $('tsnd').onclick=()=>{S.td.snd=!S.td.snd;save();todo();if(S.td.snd){runAt=0;chi
   if(ok&&q.dx>90)return doneT(q.id);if(ok&&q.dx<-90)return delT(q.id);q.ti.classList.add('back');q.ti.style.transform=''};
  U.onpointerup=U.onpointercancel=end}
 
+/* expiry dates of documents: plain calendar days, counted in the main city's time zone */
+const XT=['رخصة القيادة','الإقامة','الجواز','البطاقة المدنية','بطاقة البنك','التأمين','دفتر السيارة','الضمان'];
+let xid='',xmode='';const today=()=>dayNo(by(S.main).tz,now()),dw=n=>n===1?'يوم واحد':n===2?'يومين':nf(n)+(n%100>2&&n%100<11?' أيام':' يوم'),xleft=e=>Date.parse(e.d)/DAY-today();
+function exp(){const A=S.exp.map(e=>({...e,l:xleft(e)})).sort((a,b)=>a.l-b.l),c=l=>l<0?'end':l<=60?'near':'ok',E=A.filter(e=>e.l<0).length,N=A.filter(e=>e.l>=0&&e.l<=60).length;
+ $('xsum').textContent=A.length?[E?'منتهي: '+E:'',N?'ينتهي خلال 60 يوم: '+N:''].filter(Boolean).join('، ')||'كل المستندات سارية':'';
+ $('xs').innerHTML=A.map(e=>{const n=Math.abs(e.l);return`<li class="${c(e.l)}"><button class="xo" data-x="${esc(e.id)}"><span class="xr ${n>999?'l':''}" aria-hidden="true">${n?`<b>${nf(n)}</b>${n>2&&n<11?'أيام':'يوم'}`:'<b>اليوم</b>'}</span><span><strong>${esc(e.n)}</strong><span class="xw">${e.l<0?'منتهي من '+dw(n):n?'باقي '+dw(n):'ينتهي اليوم'}</span><small>${fd(Date.parse(e.d),LONG)}</small>${e.o?`<small>${esc(e.o)}</small>`:''}</span></button>${e.l<=60?`<button class="rn" data-r="${esc(e.id)}">تم التجديد</button>`:''}</li>`}).join('');
+ $('xem').textContent=A.length?'':'لا توجد مستندات. اضغط «إضافة مستند» واختر النوع وتاريخ الانتهاء.'}
+const xopen=(mode,id='')=>{xmode=mode;xid=id;const e=S.exp.find(x=>x.id===id),R=mode==='renew';$('xt').textContent=R?'تجديد: '+e.n:e?'تعديل المستند':'إضافة مستند';$('xn').value=e?.n||'';$('xd').value=R?'':e?.d||'';$('xo').value=e?.o||'';$('xer').textContent='';
+ $('xk').hidden=mode!=='add';$('xnl').hidden=$('xol').hidden=R;$('xq').hidden=!R;$('xdel').hidden=mode!=='edit';$('xsv').textContent=R?'حفظ التاريخ الجديد':'حفظ';
+ $('xk').innerHTML=XT.map(t=>`<button type="button" aria-pressed="false">${t}</button>`).join('');$('xq').innerHTML=[1,2,3,5,7,10].map(y=>`<button type="button" data-y="${y}">${cnt(y,'y')}</button>`).join('');$('xdl').showModal()};
+$('xadd').onclick=()=>xopen('add');$('xc').onclick=()=>$('xdl').close();
+$('xs').onclick=e=>{const r=e.target.closest('[data-r]'),x=e.target.closest('[data-x]');if(r)xopen('renew',r.dataset.r);else if(x)xopen('edit',x.dataset.x)};
+$('xk').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=$('xn').value.trim();if(!v||XT.includes(v))$('xn').value=b.textContent;for(const k of $('xk').children){const on=k===b;k.classList.toggle('on',on);k.setAttribute('aria-pressed',on)}};
+$('xq').onclick=e=>{const y=+e.target.dataset.y;if(y)$('xd').value=new Date(addM(today()*DAY,y*12)).toISOString().slice(0,10)};
+$('xf').onsubmit=e=>{e.preventDefault();const n=$('xn').value.trim(),d=$('xd').value,t=Date.parse(d),y=new Date(t).getUTCFullYear();if(!n||!d||isNaN(t)||y<1950||y>2200){$('xer').textContent=!n?'اكتب اسم المستند أو اختر نوعه.':'حدد تاريخ انتهاء صحيح.';return}
+ if(xmode==='renew'&&t/DAY<=today()){$('xer').textContent='تاريخ التجديد لازم يكون بعد اليوم.';return}
+ const o=S.exp.find(x=>x.id===xid);if(!o)S.exp.push({id:uid(),n,d,o:$('xo').value.trim()});else if(xmode==='renew')o.d=d;else Object.assign(o,{n,d,o:$('xo').value.trim()});save();$('xdl').close();exp()};
+$('xdel').onclick=()=>{const s=JSON.stringify(S.exp);S.exp=S.exp.filter(x=>x.id!==xid);save();$('xdl').close();exp();toast('تم حذف المستند',()=>{S.exp=JSON.parse(s);save();exp()})};
+
 /* city picker, toast, nav */
 let mode='main',tt;const nz=s=>s.toLowerCase().replace(/[\u064b-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
 const list=()=>{const q=nz($('q').value.trim()),t=now(),r=C.filter(c=>(mode==='main'||!S.pins.includes(c.id))&&nz([c.n,c.c,c.id].join(' ')).includes(q));$('res').innerHTML=r.map(c=>`<li><button data-c="${c.id}"><span>${c.n} <small>${c.c}</small></span><span class="n">${hm(c.tz,t)}</span></button></li>`).join('')||'<li>لا توجد نتيجة. جرّب أقرب مدينة كبيرة في نفس المنطقة الزمنية.</li>'};
@@ -489,7 +524,8 @@ function toast(s,u){const b=$('toast');b.firstChild.textContent=s;b.hidden=false
 $('cities').onclick=e=>{const x=e.target.closest('[data-x]'),c=e.target.closest('[data-c]');if(x){const id=x.dataset.x,i=S.pins.indexOf(id);S.pins.splice(i,1);save();home();toast('تم حذف '+by(id).n,()=>{S.pins.splice(i,0,id);save();home()})}else if(c&&!editing)setMain(c.dataset.c)};
 $('h12').onclick=()=>{S.h12=!S.h12;save();second();home()};$('sync').onclick=$('sg').onclick=sync;
 if(!document.fullscreenEnabled)$('full').hidden=true;$('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('full').hidden=true})};
-function show(v){S.view=v;save();for(const k of['clock','cmp','tim','todo','calc','cal'])$('v-'+k).hidden=k!==v;for(const b of $('nav').children){b.classList.toggle('on',b.dataset.v===v);b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}scrollTo(0,0);if(v==='cmp')cmp();if(v==='cal')cal();if(v==='calc')calc();if(v==='todo'){roll();todo()}if(v==='tim')evs();if(v==='clock')arc()}
+function show(v){S.view=v;save();for(const k of['clock','cmp','tim','todo','exp','calc','cal'])$('v-'+k).hidden=k!==v;const tab=v==='cmp'?'clock':v;for(const b of $('nav').children){b.classList.toggle('on',b.dataset.v===tab);b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}scrollTo(0,0);if(v==='cmp')cmp();if(v==='exp')exp();if(v==='cal')cal();if(v==='calc')calc();if(v==='todo'){roll();todo()}if(v==='tim')evs();if(v==='clock')arc()}
+$('gocmp').onclick=()=>{follow=true;show('cmp')};$('cback').onclick=()=>{show('clock');$('gocmp').scrollIntoView({block:'center'});$('gocmp').focus({preventScroll:true})};
 $('nav').onclick=e=>{const v=e.target.dataset.v;if(v)show(v)};
 let lt;function loop(){clearTimeout(lt);second();lt=setTimeout(loop,1002-now()%1e3)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){minute=-1;loop();if(Date.now()-last>6e5){last=Date.now();sync()}}});
