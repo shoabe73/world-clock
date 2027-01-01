@@ -63,8 +63,8 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:28px 16px 8px}
 #fs.idle{cursor:none}#fsS,#fsC{position:absolute;inset:0;pointer-events:none}#fsS canvas{position:absolute;inset:0;width:100%;height:100%}
 #fsS i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px #cfdcff;animation:fsTw 4s ease-in-out infinite alternate}@keyframes fsTw{from{opacity:.25}to{opacity:1}}
 #fsC canvas{position:absolute;left:0}
-#fsT{position:relative;display:flex;font-weight:300;font-size:min(21vw,62vh);line-height:1;margin-top:30vh}#fsB{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#fsI{position:absolute;inset:auto 24px 3.5vh;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 40px;font-size:clamp(15px,2.3vh,28px);font-weight:500;text-align:center}#fsT b{font-weight:inherit;width:var(--dw,.62em);text-align:center}#fsT i{font-style:normal;width:.28em;text-align:center}
-#fsX{position:absolute;top:24px;right:24px;background:#0b1030b3;color:#fff;transition:opacity .4s}#fs.idle #fsX:not(:focus-visible){opacity:0}
+#fsT{position:relative;display:flex;font-weight:300;font-size:min(21vw,62vh);line-height:1;margin-top:30vh}#fsB{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#fsI{position:absolute;inset:auto 24px calc(3.5vh + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;justify-content:center;gap:4px 40px;font-size:clamp(15px,2.3vh,28px);font-weight:500;text-align:center}#fsT b{font-weight:inherit;width:var(--dw,.62em);text-align:center}#fsT i{font-style:normal;width:.28em;text-align:center}
+#fs{touch-action:manipulation}#fsX{position:absolute;top:calc(24px + env(safe-area-inset-top,0px));right:calc(24px + env(safe-area-inset-right,0px));background:#0b1030b3;color:#fff;transition:opacity .4s}#fs.idle #fsX:not(:focus-visible){opacity:0}
 </style>
 <div id="fsS" aria-hidden="true"></div><div id="fsC" aria-hidden="true"></div><svg id="fsB" aria-hidden="true"></svg><div id="fsT" role="timer" aria-label="الوقت الآن"></div><div id="fsI" dir="rtl"><span id="fsSun"></span><span id="fsMoon"></span></div><button id="fsX" lang="ar">خروج</button></section>
 
@@ -579,9 +579,9 @@ function fsClouds(){const W=innerWidth,H=innerHeight,still=matchMedia('(prefers-
  $('fsC').replaceChildren(...[[.5,.02,.05,260],[.3,.16,.62,340],[.62,.56,.45,220],[.36,.62,.02,300],[.24,.36,.86,380],[.2,.04,.8,420]].map(([z,y,at,sec])=>{const c=document.createElement('canvas'),w=Math.round(Math.max(W,H)*z);c.width=w;c.style.top=y*H+'px';
   const from=-w,to=W,p=(at*W-from)/(to-from);c.style.transform=`translateX(${at*W}px)`;if(!still)c.animate([{transform:`translateX(${from}px)`},{transform:`translateX(${to}px)`}],{duration:sec*1e3,iterations:1/0,delay:-p*sec*1e3});return c}))}
 const fsDraw=()=>{fsStars();fsClouds();fsSky()},fsWake=()=>{clearTimeout(fsI);$('fs').classList.remove('idle');fsI=setTimeout(()=>$('fs').classList.add('idle'),2500)},fsLock=()=>navigator.wakeLock?.request('screen').then(l=>{if($('fs').hidden)l.release();else fsW=l}).catch(()=>{});
-const fsOff=()=>{$('fs').hidden=true;$('fsS').replaceChildren();$('fsC').replaceChildren();clearTimeout(fsI);fsW?.release().catch(()=>{});fsW=null};
-const fsOn=()=>{$('fs').hidden=false;fsDraw();second();fsWake();$('fs').requestFullscreen().then(fsLock).catch(()=>{fsOff();$('full').hidden=true})};
-if(!document.fullscreenEnabled)$('full').hidden=true;$('full').onclick=fsOn;$('fsX').onclick=$('fs').ondblclick=()=>document.fullscreenElement&&document.exitFullscreen();
+const fsOff=()=>{$('fs').hidden=true;document.documentElement.style.overflow='';$('fsS').replaceChildren();$('fsC').replaceChildren();clearTimeout(fsI);fsW?.release().catch(()=>{});fsW=null};
+const fsOn=()=>{$('fs').hidden=false;fsDraw();second();fsWake();document.documentElement.style.overflow='hidden';/* no Fullscreen API (Home Screen app, iPhone): the same view fills the page */if(document.fullscreenEnabled)$('fs').requestFullscreen().then(fsLock,fsLock);else fsLock()};
+const fsExit=()=>document.fullscreenElement?document.exitFullscreen():fsOff();$('full').onclick=fsOn;$('fsX').onclick=$('fs').ondblclick=fsExit;addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fs').hidden)fsExit()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)fsOff()});$('fs').onpointermove=$('fs').onpointerdown=fsWake;
 addEventListener('resize',()=>{clearTimeout(fsN);fsN=setTimeout(()=>{if(!$('fs').hidden)fsDraw()},150)});
 addEventListener('keydown',e=>{if(e.key==='F11'&&document.fullscreenEnabled&&!e.repeat){e.preventDefault();document.fullscreenElement?document.exitFullscreen():fsOn()}});
